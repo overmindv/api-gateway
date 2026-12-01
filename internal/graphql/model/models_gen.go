@@ -1064,18 +1064,19 @@ type PracticeSession struct {
 }
 
 type PracticeTopicInsight struct {
-	TopicID               string              `json:"topicId"`
-	Title                 string              `json:"title"`
-	IsTarget              bool                `json:"isTarget"`
-	AcceptedTasks         int                 `json:"acceptedTasks"`
-	FailedTasks           int                 `json:"failedTasks"`
-	EligibleTasks         int                 `json:"eligibleTasks"`
-	PlannedTasks          int                 `json:"plannedTasks"`
-	RemainingToReadiness  int                 `json:"remainingToReadiness"`
-	RecommendedDifficulty string              `json:"recommendedDifficulty"`
-	MinimumMinutes        int                 `json:"minimumMinutes"`
-	BlockedBy             []*PracticeTopicRef `json:"blockedBy"`
-	NextAction            string              `json:"nextAction"`
+	TopicID               string                 `json:"topicId"`
+	Title                 string                 `json:"title"`
+	LearningMetadata      *TopicLearningMetadata `json:"learningMetadata,omitempty"`
+	IsTarget              bool                   `json:"isTarget"`
+	AcceptedTasks         int                    `json:"acceptedTasks"`
+	FailedTasks           int                    `json:"failedTasks"`
+	EligibleTasks         int                    `json:"eligibleTasks"`
+	PlannedTasks          int                    `json:"plannedTasks"`
+	RemainingToReadiness  int                    `json:"remainingToReadiness"`
+	RecommendedDifficulty string                 `json:"recommendedDifficulty"`
+	MinimumMinutes        int                    `json:"minimumMinutes"`
+	BlockedBy             []*PracticeTopicRef    `json:"blockedBy"`
+	NextAction            string                 `json:"nextAction"`
 }
 
 type PracticeTopicRef struct {

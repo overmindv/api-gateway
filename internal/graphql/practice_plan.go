@@ -107,6 +107,12 @@ func (r *queryResolver) PracticePlan(ctx context.Context, topicIDs []string, min
 	}
 	for _, insight := range plan.TopicInsights {
 		mapped := &model.PracticeTopicInsight{TopicID: insight.TopicID, Title: titles[insight.TopicID], IsTarget: insight.IsTarget, AcceptedTasks: insight.AcceptedTasks, FailedTasks: insight.FailedTasks, EligibleTasks: insight.EligibleTasks, PlannedTasks: insight.PlannedTasks, RemainingToReadiness: insight.RemainingToReadiness, RecommendedDifficulty: insight.RecommendedDifficulty, MinimumMinutes: insight.MinimumMinutes, NextAction: insight.NextAction, BlockedBy: []*model.PracticeTopicRef{}}
+		if insight.LearningMetadata != nil {
+			mapped.LearningMetadata = &model.TopicLearningMetadata{
+				EstimatedMinutes: insight.LearningMetadata.EstimatedMinutes,
+				Outcomes:         insight.LearningMetadata.Outcomes,
+			}
+		}
 		for _, id := range insight.BlockedBy {
 			mapped.BlockedBy = append(mapped.BlockedBy, &model.PracticeTopicRef{ID: id, Title: titles[id]})
 		}
@@ -172,7 +178,14 @@ func (r *Resolver) practiceTopics(ctx context.Context, selected []string) ([]rec
 		}
 		sort.Strings(prerequisites)
 		graph[id] = prerequisites
-		topics = append(topics, recommendations.Topic{ID: id, Title: topic.Title, PrerequisiteIDs: prerequisites})
+		mapped := recommendations.Topic{ID: id, Title: topic.Title, PrerequisiteIDs: prerequisites}
+		if topic.LearningMetadata != nil {
+			mapped.LearningMetadata = &recommendations.TopicLearningMetadata{
+				EstimatedMinutes: topic.LearningMetadata.EstimatedMinutes,
+				Outcomes:         topic.LearningMetadata.Outcomes,
+			}
+		}
+		topics = append(topics, mapped)
 	}
 	states := map[string]int{}
 	var visit func(string) bool
