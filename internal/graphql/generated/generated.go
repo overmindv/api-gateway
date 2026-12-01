@@ -958,6 +958,7 @@ type ComplexityRoot struct {
 		EligibleTasks         func(childComplexity int) int
 		FailedTasks           func(childComplexity int) int
 		IsTarget              func(childComplexity int) int
+		LearningMetadata      func(childComplexity int) int
 		MinimumMinutes        func(childComplexity int) int
 		NextAction            func(childComplexity int) int
 		PlannedTasks          func(childComplexity int) int
@@ -5728,6 +5729,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.PracticeTopicInsight.IsTarget(childComplexity), true
+	case "PracticeTopicInsight.learningMetadata":
+		if e.complexity.PracticeTopicInsight.LearningMetadata == nil {
+			break
+		}
+
+		return e.complexity.PracticeTopicInsight.LearningMetadata(childComplexity), true
 	case "PracticeTopicInsight.minimumMinutes":
 		if e.complexity.PracticeTopicInsight.MinimumMinutes == nil {
 			break
@@ -8529,6 +8536,7 @@ type PracticeTopicRef {
 type PracticeTopicInsight {
   topicId: ID!
   title: String!
+  learningMetadata: TopicLearningMetadata
   isTarget: Boolean!
   acceptedTasks: Int!
   failedTasks: Int!
@@ -31824,6 +31832,8 @@ func (ec *executionContext) fieldContext_PracticePlan_topicInsights(_ context.Co
 				return ec.fieldContext_PracticeTopicInsight_topicId(ctx, field)
 			case "title":
 				return ec.fieldContext_PracticeTopicInsight_title(ctx, field)
+			case "learningMetadata":
+				return ec.fieldContext_PracticeTopicInsight_learningMetadata(ctx, field)
 			case "isTarget":
 				return ec.fieldContext_PracticeTopicInsight_isTarget(ctx, field)
 			case "acceptedTasks":
@@ -32661,6 +32671,41 @@ func (ec *executionContext) fieldContext_PracticeTopicInsight_title(_ context.Co
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _PracticeTopicInsight_learningMetadata(ctx context.Context, field graphql.CollectedField, obj *model.PracticeTopicInsight) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_PracticeTopicInsight_learningMetadata,
+		func(ctx context.Context) (any, error) {
+			return obj.LearningMetadata, nil
+		},
+		nil,
+		ec.marshalOTopicLearningMetadata2ᚖgithubᚗcomᚋovermindvᚋapiᚑgatewayᚋinternalᚋgraphqlᚋmodelᚐTopicLearningMetadata,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_PracticeTopicInsight_learningMetadata(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "PracticeTopicInsight",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "estimatedMinutes":
+				return ec.fieldContext_TopicLearningMetadata_estimatedMinutes(ctx, field)
+			case "outcomes":
+				return ec.fieldContext_TopicLearningMetadata_outcomes(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type TopicLearningMetadata", field.Name)
 		},
 	}
 	return fc, nil
@@ -53126,6 +53171,8 @@ func (ec *executionContext) _PracticeTopicInsight(ctx context.Context, sel ast.S
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "learningMetadata":
+			out.Values[i] = ec._PracticeTopicInsight_learningMetadata(ctx, field, obj)
 		case "isTarget":
 			out.Values[i] = ec._PracticeTopicInsight_isTarget(ctx, field, obj)
 			if out.Values[i] == graphql.Null {

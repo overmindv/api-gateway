@@ -776,6 +776,7 @@ type PracticeTopicRef {
 type PracticeTopicInsight {
   topicId: ID!
   title: String!
+  learningMetadata: TopicLearningMetadata
   isTarget: Boolean!
   acceptedTasks: Int!
   failedTasks: Int!

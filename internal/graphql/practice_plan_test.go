@@ -47,6 +47,7 @@ func practiceContext() context.Context {
 
 type practiceFixture struct {
 	input               recommendations.Request
+	learningMetadata    *entities.TopicLearningMetadata
 	goal                *recommendations.Goal
 	calls               int
 	recommendationCalls int
@@ -134,10 +135,16 @@ func (f *practiceFixture) resolver(t *testing.T) *queryResolver {
 				t.Fatal(err)
 			}
 			items := []recommendations.Item{{TaskID: practiceTask, TaskVersionID: practiceVersion, TopicID: practiceTopic, Title: "Public", Difficulty: "easy", TaskType: "single_choice", EstimatedMinutes: 10, ReasonCode: "START_TOPIC"}}
+			var metadata *recommendations.TopicLearningMetadata
+			for _, topic := range f.input.Topics {
+				if topic.ID == practiceTopic {
+					metadata = topic.LearningMetadata
+				}
+			}
 			write(recommendations.Plan{PolicyVersion: "practice-v3", TotalMinutes: 10, Warnings: []string{}, Items: items,
 				RequestedSessions: max(1, f.input.SessionCount), TotalPlannedMinutes: 10,
 				Sessions:      []recommendations.Session{{Number: 1, TotalMinutes: 10, Items: items}},
-				TopicInsights: []recommendations.TopicInsight{{TopicID: practiceTopic, IsTarget: true, BlockedBy: []string{practiceBase}, NextAction: "COMPLETE_PREREQUISITES"}}})
+				TopicInsights: []recommendations.TopicInsight{{TopicID: practiceTopic, IsTarget: true, LearningMetadata: metadata, BlockedBy: []string{practiceBase}, NextAction: "COMPLETE_PREREQUISITES"}}})
 		case strings.HasPrefix(r.URL.Path, "/v1/topics/"):
 			id := strings.TrimPrefix(r.URL.Path, "/v1/topics/")
 			if strings.HasSuffix(id, "/prerequisites") {
@@ -164,7 +171,7 @@ func (f *practiceFixture) resolver(t *testing.T) *queryResolver {
 				if f.inactive {
 					status = catalogStatusDraft
 				}
-				write(entities.Topic{ID: id, Title: "Topic", Status: status})
+				write(entities.Topic{ID: id, Title: "Topic", Status: status, LearningMetadata: f.learningMetadata})
 			}
 		case r.URL.Path == "/v1/tasks":
 			topic := r.URL.Query().Get("topic_id")
