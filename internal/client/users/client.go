@@ -24,7 +24,7 @@ const (
 	codeRateLimited         = "RATE_LIMITED"
 )
 
-const userFields = `id email username firstName lastName birthDate phone avatarFileId roles isAdmin isSuperuser createdAt updatedAt`
+const userFields = `id leaderboardVisible email username firstName lastName birthDate phone avatarFileId roles isAdmin isSuperuser createdAt updatedAt`
 const publicUserFields = `id username firstName lastName avatarFileId isAdmin createdAt`
 
 type Client struct {
