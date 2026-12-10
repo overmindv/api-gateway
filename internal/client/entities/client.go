@@ -112,8 +112,22 @@ func (c *Client) CreateProgram(ctx context.Context, input Program, actor Actor) 
 	return request[Program](c, ctx, http.MethodPost, "/v1/programs", input, actor)
 }
 
+// catalogUpdateID различает пропущенное поле и явный null для снятия привязки.
+func catalogUpdateID(value *string, keep bool) **string {
+	if keep {
+		return nil
+	}
+
+	return &value
+}
+
 func (c *Client) UpdateProgram(ctx context.Context, id string, input Program, actor Actor) (Program, error) {
-	return request[Program](c, ctx, http.MethodPut, "/v1/programs/"+url.PathEscape(id), input, actor)
+	payload := struct {
+		Program
+		UniversityID **string `json:"university_id,omitempty"`
+	}{Program: input, UniversityID: catalogUpdateID(input.UniversityID, input.KeepUniversityID)}
+
+	return request[Program](c, ctx, http.MethodPut, "/v1/programs/"+url.PathEscape(id), payload, actor)
 }
 
 func (c *Client) DeleteProgram(ctx context.Context, id string, actor Actor) error {
@@ -139,7 +153,12 @@ func (c *Client) CreateCourse(ctx context.Context, input Course, actor Actor) (C
 }
 
 func (c *Client) UpdateCourse(ctx context.Context, id string, input Course, actor Actor) (Course, error) {
-	return request[Course](c, ctx, http.MethodPut, "/v1/courses/"+url.PathEscape(id), input, actor)
+	payload := struct {
+		Course
+		ProgramID **string `json:"program_id,omitempty"`
+	}{Course: input, ProgramID: catalogUpdateID(input.ProgramID, input.KeepProgramID)}
+
+	return request[Course](c, ctx, http.MethodPut, "/v1/courses/"+url.PathEscape(id), payload, actor)
 }
 
 func (c *Client) DeleteCourse(ctx context.Context, id string, actor Actor) error {
@@ -165,7 +184,13 @@ func (c *Client) CreateTopic(ctx context.Context, input Topic, actor Actor) (Top
 }
 
 func (c *Client) UpdateTopic(ctx context.Context, id string, input Topic, actor Actor) (Topic, error) {
-	return request[Topic](c, ctx, http.MethodPut, "/v1/topics/"+url.PathEscape(id), input, actor)
+	payload := struct {
+		Topic
+		CourseID      **string `json:"course_id,omitempty"`
+		ParentTopicID **string `json:"parent_topic_id,omitempty"`
+	}{Topic: input, CourseID: catalogUpdateID(input.CourseID, input.KeepCourseID), ParentTopicID: catalogUpdateID(input.ParentTopicID, input.KeepParentTopicID)}
+
+	return request[Topic](c, ctx, http.MethodPut, "/v1/topics/"+url.PathEscape(id), payload, actor)
 }
 
 func (c *Client) DeleteTopic(ctx context.Context, id string, actor Actor) error {
