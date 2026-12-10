@@ -209,16 +209,11 @@ func (r *mutationResolver) UpdateProgram(ctx context.Context, id string, input m
 		return nil, err
 	}
 	universityID := input.UniversityID
-	if boolValue(input.ClearUniversity) {
+	clear := boolValue(input.ClearUniversity)
+	if clear {
 		universityID = nil
-	} else if universityID == nil {
-		current, err := r.Catalog.GetProgram(ctx, id)
-		if err != nil {
-			return nil, err
-		}
-		universityID = current.UniversityID
 	}
-	result, err := r.Catalog.UpdateProgram(ctx, id, entities.Program{UniversityID: universityID, Name: input.Name, ShortName: stringValue(input.ShortName), Faculty: stringValue(input.Faculty), DegreeLevel: degreeValue(input.DegreeLevel), StartYear: input.StartYear}, actor)
+	result, err := r.Catalog.UpdateProgram(ctx, id, entities.Program{UniversityID: universityID, KeepUniversityID: !clear && universityID == nil, Name: input.Name, ShortName: stringValue(input.ShortName), Faculty: stringValue(input.Faculty), DegreeLevel: degreeValue(input.DegreeLevel), StartYear: input.StartYear}, actor)
 	if err != nil {
 		return nil, err
 	}
@@ -272,16 +267,11 @@ func (r *mutationResolver) UpdateCourse(ctx context.Context, id string, input mo
 		return nil, err
 	}
 	programID := input.ProgramID
-	if boolValue(input.ClearProgram) {
+	clear := boolValue(input.ClearProgram)
+	if clear {
 		programID = nil
-	} else if programID == nil {
-		current, err := r.Catalog.GetCourse(ctx, id)
-		if err != nil {
-			return nil, err
-		}
-		programID = current.ProgramID
 	}
-	result, err := r.Catalog.UpdateCourse(ctx, id, entities.Course{ProgramID: programID, Name: input.Name, Slug: stringValue(input.Slug), Description: stringValue(input.Description), Semester: input.Semester, YearNumber: input.YearNumber}, actor)
+	result, err := r.Catalog.UpdateCourse(ctx, id, entities.Course{ProgramID: programID, KeepProgramID: !clear && programID == nil, Name: input.Name, Slug: stringValue(input.Slug), Description: stringValue(input.Description), Semester: input.Semester, YearNumber: input.YearNumber}, actor)
 	if err != nil {
 		return nil, err
 	}
@@ -339,28 +329,18 @@ func (r *mutationResolver) UpdateTopic(ctx context.Context, id string, input mod
 	if err != nil {
 		return nil, err
 	}
-	courseID := input.CourseID
-	parentID := input.ParentTopicID
-	needsCurrent := (!boolValue(input.ClearCourse) && courseID == nil) || (parentID == nil && !boolValue(input.ClearParentTopic))
-	var current entities.Topic
-	if needsCurrent {
-		current, err = r.Catalog.GetTopic(ctx, id)
-		if err != nil {
-			return nil, err
-		}
-	}
-	if boolValue(input.ClearCourse) {
+	courseID, parentID := input.CourseID, input.ParentTopicID
+	clearCourse, clearParent := boolValue(input.ClearCourse), boolValue(input.ClearParentTopic)
+	if clearCourse {
 		courseID = nil
-	} else if courseID == nil {
-		courseID = current.CourseID
 	}
-	if boolValue(input.ClearParentTopic) {
+	if clearParent {
 		parentID = nil
-	} else if parentID == nil {
-		parentID = current.ParentTopicID
 	}
 	result, err := r.Catalog.UpdateTopic(ctx, id, entities.Topic{
-		CourseID: courseID, ParentTopicID: parentID, Title: input.Title, Slug: stringValue(input.Slug),
+		CourseID: courseID, KeepCourseID: !clearCourse && courseID == nil,
+		ParentTopicID: parentID, KeepParentTopicID: !clearParent && parentID == nil,
+		Title: input.Title, Slug: stringValue(input.Slug),
 		Description: stringValue(input.Description), OrderIndex: intValue(input.OrderIndex, 0),
 		Difficulty: difficultyValue(input.Difficulty), LearningMetadata: topicLearningInput(input.LearningMetadata),
 	}, actor)

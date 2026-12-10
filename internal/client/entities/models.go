@@ -24,6 +24,8 @@ type Program struct {
 	Status       string  `json:"status"`
 	CreatedAt    string  `json:"created_at,omitempty"`
 	UpdatedAt    string  `json:"updated_at,omitempty"`
+
+	KeepUniversityID bool `json:"-"`
 }
 
 type Course struct {
@@ -37,6 +39,8 @@ type Course struct {
 	Status      string  `json:"status"`
 	CreatedAt   string  `json:"created_at,omitempty"`
 	UpdatedAt   string  `json:"updated_at,omitempty"`
+
+	KeepProgramID bool `json:"-"`
 }
 
 type Topic struct {
@@ -52,6 +56,9 @@ type Topic struct {
 	CreatedAt        string                 `json:"created_at,omitempty"`
 	UpdatedAt        string                 `json:"updated_at,omitempty"`
 	LearningMetadata *TopicLearningMetadata `json:"learning_metadata,omitempty"`
+
+	KeepCourseID      bool `json:"-"`
+	KeepParentTopicID bool `json:"-"`
 }
 
 type TopicLearningMetadata struct {
