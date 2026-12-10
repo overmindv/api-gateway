@@ -365,7 +365,10 @@ func executionFailureModel(item *tasks.ExecutionFailure) *model.ITExecutionFailu
 		code = executionInfrastructureError
 	}
 
-	return &model.ITExecutionFailure{Code: code, Message: "execution could not be completed successfully"}
+	return &model.ITExecutionFailure{
+		Code:    code,
+		Message: "execution could not be completed successfully",
+	}
 }
 
 // codeSubmissionListModel преобразует историю программных решений.

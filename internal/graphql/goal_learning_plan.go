@@ -40,7 +40,11 @@ func (r *queryResolver) learningPlan(ctx context.Context, goal string, minutes, 
 		if offset == 200 {
 			limit = 1
 		}
-		page, listErr := r.Catalog.ListTopics(ctx, "", entities.ListOptions{Status: statusActive, Limit: limit, Offset: offset})
+		page, listErr := r.Catalog.ListTopics(ctx, "", entities.ListOptions{
+			Status: statusActive,
+			Limit:  limit,
+			Offset: offset,
+		})
 		if listErr != nil || len(page) > limit {
 			return nil, practiceUnavailable()
 		}
@@ -51,7 +55,10 @@ func (r *queryResolver) learningPlan(ctx context.Context, goal string, minutes, 
 		}
 		for _, t := range page {
 			if t.Status == statusActive && byID[t.ID] == "" {
-				topics = append(topics, recommendations.Topic{ID: t.ID, Title: t.Title})
+				topics = append(topics, recommendations.Topic{
+					ID:    t.ID,
+					Title: t.Title,
+				})
 				byID[t.ID] = t.Title
 			}
 		}
@@ -60,11 +67,20 @@ func (r *queryResolver) learningPlan(ctx context.Context, goal string, minutes, 
 		}
 	}
 	sort.Slice(topics, func(i, j int) bool { return topics[i].ID < topics[j].ID })
-	outline, err := service.LearningOutline(ctx, recommendations.OutlineRequest{Goal: goal, Topics: topics, CompletedMaterialIDs: completed}, auth.UserID)
+	outline, err := service.LearningOutline(ctx, recommendations.OutlineRequest{
+		Goal:                 goal,
+		Topics:               topics,
+		CompletedMaterialIDs: completed,
+	}, auth.UserID)
 	if err != nil {
 		return nil, err
 	}
-	result := &model.LearningPlan{AiStatus: outline.AIStatus, Topics: []*model.PracticeTopicRef{}, Materials: []*model.LearningMaterial{}, Warnings: []string{}}
+	result := &model.LearningPlan{
+		AiStatus:  outline.AIStatus,
+		Topics:    []*model.PracticeTopicRef{},
+		Materials: []*model.LearningMaterial{},
+		Warnings:  []string{},
+	}
 	if truncated {
 		result.Warnings = append(result.Warnings, "PARTIAL_CATALOG")
 	}
@@ -77,10 +93,19 @@ func (r *queryResolver) learningPlan(ctx context.Context, goal string, minutes, 
 			return nil, practiceUnavailable()
 		}
 		seen[id] = true
-		result.Topics = append(result.Topics, &model.PracticeTopicRef{ID: id, Title: byID[id]})
+		result.Topics = append(result.Topics, &model.PracticeTopicRef{
+			ID:    id,
+			Title: byID[id],
+		})
 	}
 	for _, m := range outline.Materials {
-		result.Materials = append(result.Materials, &model.LearningMaterial{ID: m.ID, Title: m.Title, URL: m.URL, Action: m.Action, Minutes: m.Minutes})
+		result.Materials = append(result.Materials, &model.LearningMaterial{
+			ID:      m.ID,
+			Title:   m.Title,
+			URL:     m.URL,
+			Action:  m.Action,
+			Minutes: m.Minutes,
+		})
 	}
 	if len(outline.TopicIDs) > 0 {
 		practice, err := r.PracticePlan(ctx, outline.TopicIDs, minutes, &sessionCount, nil)

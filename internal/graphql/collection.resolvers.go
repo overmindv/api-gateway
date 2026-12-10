@@ -96,7 +96,10 @@ func (r *queryResolver) TaskCollectionSources(ctx context.Context) (*model.TaskC
 		return nil, err
 	}
 
-	return &model.TaskCollectionSources{TelegramChannels: sources.TelegramChannels, WebsiteSources: sources.WebsiteSources}, nil
+	return &model.TaskCollectionSources{
+		TelegramChannels: sources.TelegramChannels,
+		WebsiteSources:   sources.WebsiteSources,
+	}, nil
 }
 
 // TaskCollectionJobs возвращает журнал или непрочитанные terminal jobs инициатора.
@@ -119,7 +122,11 @@ func (r *queryResolver) TaskCollectionJobs(ctx context.Context, unreadOnly *bool
 		result = append(result, collectionJobModel(item))
 	}
 
-	return &model.TaskCollectionJobList{Items: result, Limit: items.Limit, Offset: items.Offset}, nil
+	return &model.TaskCollectionJobList{
+		Items:  result,
+		Limit:  items.Limit,
+		Offset: items.Offset,
+	}, nil
 }
 
 // TaskCollectionJob возвращает безопасные детали выполнения источников.
@@ -142,7 +149,9 @@ func (r *queryResolver) TaskCandidates(ctx context.Context, filter *model.TaskCa
 	if err != nil {
 		return nil, err
 	}
-	input := tasks.CandidateFilter{Limit: 20}
+	input := tasks.CandidateFilter{
+		Limit: 20,
+	}
 	if pagination != nil {
 		input.Limit = intValue(pagination.Limit, 20)
 		input.Offset = intValue(pagination.Offset, 0)
@@ -168,7 +177,11 @@ func (r *queryResolver) TaskCandidates(ctx context.Context, filter *model.TaskCa
 		result = append(result, candidateModel(item))
 	}
 
-	return &model.TaskCandidateList{Items: result, Limit: items.Limit, Offset: items.Offset}, nil
+	return &model.TaskCandidateList{
+		Items:  result,
+		Limit:  items.Limit,
+		Offset: items.Offset,
+	}, nil
 }
 
 // TaskCandidate возвращает кандидата вместе с immutable provenance.
@@ -191,7 +204,10 @@ func collectionActor(ctx context.Context) (taskhunter.Actor, error) {
 		return taskhunter.Actor{}, err
 	}
 
-	return taskhunter.Actor{UserID: auth.UserID, Roles: auth.Roles}, nil
+	return taskhunter.Actor{
+		UserID: auth.UserID,
+		Roles:  auth.Roles,
+	}, nil
 }
 
 func candidateReviewInput(input model.TaskCandidateReviewInput) tasks.CandidateReview {
@@ -200,30 +216,58 @@ func candidateReviewInput(input model.TaskCandidateReviewInput) tasks.CandidateR
 		if example == nil {
 			continue
 		}
-		examples = append(examples, tasks.TaskExample{Input: example.Input, Output: example.Output, Explanation: stringValue(example.Explanation)})
+		examples = append(examples, tasks.TaskExample{
+			Input:       example.Input,
+			Output:      example.Output,
+			Explanation: stringValue(example.Explanation),
+		})
 	}
 
 	return tasks.CandidateReview{
-		ExpectedRevision: input.ExpectedRevision, TopicID: input.TopicID, Title: input.Title,
-		Statement: input.Statement, Difficulty: input.Difficulty.String(), Tags: input.Tags,
-		Examples: examples, Constraints: input.Constraints,
+		ExpectedRevision: input.ExpectedRevision,
+		TopicID:          input.TopicID,
+		Title:            input.Title,
+		Statement:        input.Statement,
+		Difficulty:       input.Difficulty.String(),
+		Tags:             input.Tags,
+		Examples:         examples,
+		Constraints:      input.Constraints,
 	}
 }
 
 func candidateModel(item tasks.Candidate) *model.TaskCandidate {
 	examples := make([]*model.ITTaskExample, 0, len(item.Examples))
 	for _, example := range item.Examples {
-		examples = append(examples, &model.ITTaskExample{Input: example.Input, Output: example.Output, Explanation: example.Explanation})
+		examples = append(examples, &model.ITTaskExample{
+			Input:       example.Input,
+			Output:      example.Output,
+			Explanation: example.Explanation,
+		})
 	}
 
 	return &model.TaskCandidate{
-		ID: item.ID, Status: model.TaskCandidateStatus(item.Status), Revision: item.Revision,
-		ExternalID: item.ExternalID, SourceID: item.SourceID, SourceName: item.SourceName,
-		SourceURL: item.SourceURL, SourcePublishedAt: item.SourcePublishedAt, RetrievedAt: item.RetrievedAt,
-		CollectionJobID: item.CollectionJobID, TopicID: item.TopicID, ProblemListID: item.ProblemListID,
-		Title: item.Title, Statement: item.Statement, Difficulty: model.ITTaskDifficulty(item.Difficulty),
-		Tags: item.Tags, Examples: examples, Constraints: item.Constraints, ApprovedTaskID: item.ApprovedTaskID,
-		RejectionReason: item.RejectionReason, CreatedAt: item.CreatedAt, UpdatedAt: item.UpdatedAt,
+		ID:                item.ID,
+		Status:            model.TaskCandidateStatus(item.Status),
+		Revision:          item.Revision,
+		ExternalID:        item.ExternalID,
+		SourceID:          item.SourceID,
+		SourceName:        item.SourceName,
+		SourceURL:         item.SourceURL,
+		SourcePublishedAt: item.SourcePublishedAt,
+		RetrievedAt:       item.RetrievedAt,
+		CollectionJobID:   item.CollectionJobID,
+		TopicID:           item.TopicID,
+		ProblemListID:     item.ProblemListID,
+		Title:             item.Title,
+		Statement:         item.Statement,
+		Difficulty:        model.ITTaskDifficulty(item.Difficulty),
+		Tags:              item.Tags,
+		Examples:          examples,
+		Constraints:       item.Constraints,
+		ApprovedTaskID:    item.ApprovedTaskID,
+		RejectionReason:   item.RejectionReason,
+		CreatedAt:         item.CreatedAt,
+		UpdatedAt:         item.UpdatedAt,
 	}
 }
 
@@ -231,20 +275,39 @@ func collectionJobModel(item taskhunter.Job) *model.TaskCollectionJob {
 	sources := make([]*model.TaskCollectionSource, 0, len(item.Sources))
 	for _, source := range item.Sources {
 		sources = append(sources, &model.TaskCollectionSource{
-			ID: source.ID, Kind: source.Kind, SourceID: source.SourceID, URL: source.URL,
-			Status: model.TaskCollectionSourceStatus(source.Status), CollectedTotal: source.CollectedTotal,
-			ImportedTotal: source.ImportedTotal, DuplicatesTotal: source.DuplicatesTotal,
-			InvalidTotal: source.InvalidTotal, ErrorMessage: source.ErrorMessage,
+			ID:              source.ID,
+			Kind:            source.Kind,
+			SourceID:        source.SourceID,
+			URL:             source.URL,
+			Status:          model.TaskCollectionSourceStatus(source.Status),
+			CollectedTotal:  source.CollectedTotal,
+			ImportedTotal:   source.ImportedTotal,
+			DuplicatesTotal: source.DuplicatesTotal,
+			InvalidTotal:    source.InvalidTotal,
+			ErrorMessage:    source.ErrorMessage,
 		})
 	}
 
 	return &model.TaskCollectionJob{
-		ID: item.ID, Trigger: item.Trigger, RequestedBy: item.RequestedBy, IdempotencyKey: item.IdempotencyKey,
-		PublishedFrom: item.PublishedFrom, PublishedTo: item.PublishedTo, MaxItemsPerSource: item.MaxItemsPerSource,
-		Status: model.TaskCollectionJobStatus(item.Status), CollectedTotal: item.CollectedTotal,
-		ImportedTotal: item.ImportedTotal, DuplicatesTotal: item.DuplicatesTotal, InvalidTotal: item.InvalidTotal,
-		ErrorCount: item.ErrorCount, ErrorMessage: item.ErrorMessage,
-		NotificationAcknowledged: item.NotificationAcknowledged, StartedAt: item.StartedAt,
-		FinishedAt: item.FinishedAt, CreatedAt: item.CreatedAt, UpdatedAt: item.UpdatedAt, Sources: sources,
+		ID:                       item.ID,
+		Trigger:                  item.Trigger,
+		RequestedBy:              item.RequestedBy,
+		IdempotencyKey:           item.IdempotencyKey,
+		PublishedFrom:            item.PublishedFrom,
+		PublishedTo:              item.PublishedTo,
+		MaxItemsPerSource:        item.MaxItemsPerSource,
+		Status:                   model.TaskCollectionJobStatus(item.Status),
+		CollectedTotal:           item.CollectedTotal,
+		ImportedTotal:            item.ImportedTotal,
+		DuplicatesTotal:          item.DuplicatesTotal,
+		InvalidTotal:             item.InvalidTotal,
+		ErrorCount:               item.ErrorCount,
+		ErrorMessage:             item.ErrorMessage,
+		NotificationAcknowledged: item.NotificationAcknowledged,
+		StartedAt:                item.StartedAt,
+		FinishedAt:               item.FinishedAt,
+		CreatedAt:                item.CreatedAt,
+		UpdatedAt:                item.UpdatedAt,
+		Sources:                  sources,
 	}
 }

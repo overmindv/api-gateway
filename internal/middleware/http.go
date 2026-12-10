@@ -60,7 +60,9 @@ func Logging(log *slog.Logger, next http.Handler, ignoredPaths ...string) http.H
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		started := time.Now()
-		recorder := &responseRecorder{ResponseWriter: w}
+		recorder := &responseRecorder{
+			ResponseWriter: w,
+		}
 		next.ServeHTTP(recorder, r)
 		if _, ok := ignored[r.URL.Path]; ok || log == nil {
 			return

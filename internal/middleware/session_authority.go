@@ -35,7 +35,9 @@ type sessionCache struct {
 // SetSessionVerifier вызывается при сборке до старта HTTP.
 func (a *JWTAuthenticator) SetSessionVerifier(verifier SessionVerifier) {
 	a.verifier = verifier
-	a.cache = &sessionCache{values: make(map[[32]byte]sessionEntry)}
+	a.cache = &sessionCache{
+		values: make(map[[32]byte]sessionEntry),
+	}
 }
 
 // ParseContext проверяет локальную подпись до обращения к владельцу сессий.
@@ -78,7 +80,10 @@ func (a *JWTAuthenticator) checkSession(ctx context.Context, info AuthInfo, fres
 	}
 	state.Roles = append([]string(nil), state.Roles...)
 	// TTL отсчитывается от начала запроса: медленный check не продлевает stale access.
-	a.cache.values[key] = sessionEntry{state: state, expires: now.Add(5 * time.Second)}
+	a.cache.values[key] = sessionEntry{
+		state:   state,
+		expires: now.Add(5 * time.Second),
+	}
 	info.Roles = append([]string(nil), state.Roles...)
 	info.Err = nil
 	info.freshSession = true

@@ -11,7 +11,8 @@ import (
 
 func loadContent(production bool) (Content, error) {
 	cfg := Content{
-		Address: strings.TrimSpace(os.Getenv("CONTENT_GRPC_ADDR")), ServiceToken: os.Getenv("CONTENT_GRPC_SERVICE_TOKEN"),
+		Address:         strings.TrimSpace(os.Getenv("CONTENT_GRPC_ADDR")),
+		ServiceToken:    os.Getenv("CONTENT_GRPC_SERVICE_TOKEN"),
 		ModerationToken: os.Getenv("CONTENT_GRPC_MODERATION_TOKEN"),
 		CAFile:          os.Getenv("CONTENT_GRPC_TLS_CA_FILE"),
 		Timeout:         3 * time.Second,

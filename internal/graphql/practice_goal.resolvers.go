@@ -62,7 +62,11 @@ func (r *mutationResolver) SavePracticeGoal(ctx context.Context, topicIds []stri
 	if _, topicsErr := r.practiceTopics(ctx, ids); topicsErr != nil {
 		return nil, topicsErr
 	}
-	goal, err := service.SaveGoal(ctx, recommendations.GoalInput{TopicIDs: ids, Minutes: minutes, SessionCount: practiceSessionCount(sessionCount)}, auth.UserID)
+	goal, err := service.SaveGoal(ctx, recommendations.GoalInput{
+		TopicIDs:     ids,
+		Minutes:      minutes,
+		SessionCount: practiceSessionCount(sessionCount),
+	}, auth.UserID)
 	if err != nil {
 		return nil, err
 	}
@@ -95,15 +99,28 @@ func (r *Resolver) practiceGoalModel(ctx context.Context, goal recommendations.G
 		if err != nil {
 			var catalogError *entities.Error
 			if errors.As(err, &catalogError) && catalogError.Code == "TOPIC_NOT_FOUND" {
-				topics = append(topics, &model.PracticeGoalTopic{ID: id, Title: "Тема недоступна", Status: "archived"})
+				topics = append(topics, &model.PracticeGoalTopic{
+					ID:     id,
+					Title:  "Тема недоступна",
+					Status: "archived",
+				})
 
 				continue
 			}
 
 			return nil, practiceUnavailable()
 		}
-		topics = append(topics, &model.PracticeGoalTopic{ID: topic.ID, Title: topic.Title, Status: topic.Status})
+		topics = append(topics, &model.PracticeGoalTopic{
+			ID:     topic.ID,
+			Title:  topic.Title,
+			Status: topic.Status,
+		})
 	}
 
-	return &model.PracticeGoal{Topics: topics, Minutes: goal.Minutes, SessionCount: max(1, goal.SessionCount), Revision: int(goal.Revision)}, nil
+	return &model.PracticeGoal{
+		Topics:       topics,
+		Minutes:      goal.Minutes,
+		SessionCount: max(1, goal.SessionCount),
+		Revision:     int(goal.Revision),
+	}, nil
 }

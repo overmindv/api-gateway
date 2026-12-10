@@ -127,7 +127,10 @@ func (c *Client) UpdateProgram(ctx context.Context, id string, input Program, ac
 	payload := struct {
 		Program
 		UniversityID **string `json:"university_id,omitempty"`
-	}{Program: input, UniversityID: catalogUpdateID(input.UniversityID, input.KeepUniversityID)}
+	}{
+		Program:      input,
+		UniversityID: catalogUpdateID(input.UniversityID, input.KeepUniversityID),
+	}
 
 	return request[Program](c, ctx, http.MethodPut, "/v1/programs/"+url.PathEscape(id), payload, actor)
 }
@@ -158,7 +161,10 @@ func (c *Client) UpdateCourse(ctx context.Context, id string, input Course, acto
 	payload := struct {
 		Course
 		ProgramID **string `json:"program_id,omitempty"`
-	}{Course: input, ProgramID: catalogUpdateID(input.ProgramID, input.KeepProgramID)}
+	}{
+		Course:    input,
+		ProgramID: catalogUpdateID(input.ProgramID, input.KeepProgramID),
+	}
 
 	return request[Course](c, ctx, http.MethodPut, "/v1/courses/"+url.PathEscape(id), payload, actor)
 }
@@ -190,7 +196,11 @@ func (c *Client) UpdateTopic(ctx context.Context, id string, input Topic, actor 
 		Topic
 		CourseID      **string `json:"course_id,omitempty"`
 		ParentTopicID **string `json:"parent_topic_id,omitempty"`
-	}{Topic: input, CourseID: catalogUpdateID(input.CourseID, input.KeepCourseID), ParentTopicID: catalogUpdateID(input.ParentTopicID, input.KeepParentTopicID)}
+	}{
+		Topic:         input,
+		CourseID:      catalogUpdateID(input.CourseID, input.KeepCourseID),
+		ParentTopicID: catalogUpdateID(input.ParentTopicID, input.KeepParentTopicID),
+	}
 
 	return request[Topic](c, ctx, http.MethodPut, "/v1/topics/"+url.PathEscape(id), payload, actor)
 }
@@ -270,7 +280,10 @@ func catalogReadActor(ctx context.Context) Actor {
 
 // hxActor приводит Actor клиента к httpx.Actor для проброса заголовков.
 func hxActor(actor Actor) httpx.Actor {
-	return httpx.Actor{UserID: actor.UserID, Roles: actor.Roles}
+	return httpx.Actor{
+		UserID: actor.UserID,
+		Roles:  actor.Roles,
+	}
 }
 
 func query(options ListOptions, parentKey, parentID string) string {

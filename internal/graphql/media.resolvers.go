@@ -42,7 +42,11 @@ func (r *mutationResolver) CreateMediaUploadParts(ctx context.Context, fileID st
 	}
 	parts := make([]*model.MediaUploadPart, 0, len(result))
 	for _, part := range result {
-		parts = append(parts, &model.MediaUploadPart{PartNumber: part.PartNumber, URL: part.URL, ExpiresAt: part.ExpiresAt})
+		parts = append(parts, &model.MediaUploadPart{
+			PartNumber: part.PartNumber,
+			URL:        part.URL,
+			ExpiresAt:  part.ExpiresAt,
+		})
 	}
 
 	return parts, nil
@@ -56,7 +60,10 @@ func (r *mutationResolver) CompleteMediaUpload(ctx context.Context, input model.
 	}
 	parts := make([]media.CompletedPart, 0, len(input.Parts))
 	for _, part := range input.Parts {
-		parts = append(parts, media.CompletedPart{PartNumber: part.PartNumber, ETag: part.Etag})
+		parts = append(parts, media.CompletedPart{
+			PartNumber: part.PartNumber,
+			ETag:       part.Etag,
+		})
 	}
 	result, err := r.Media.CompleteUpload(ctx, input.FileID, parts, actor)
 	if err != nil {
@@ -111,7 +118,11 @@ func (r *queryResolver) MyMediaFiles(ctx context.Context, filter *model.MediaFil
 		items = append(items, mediaFileModel(item))
 	}
 
-	return &model.MediaFileConnection{Items: items, Limit: result.Limit, Offset: result.Offset}, nil
+	return &model.MediaFileConnection{
+		Items:  items,
+		Limit:  result.Limit,
+		Offset: result.Offset,
+	}, nil
 }
 
 // MediaDownloadURL возвращает public URL или короткий private URL; variant зарезервирован контрактом.
@@ -126,7 +137,10 @@ func (r *queryResolver) MediaDownloadURL(ctx context.Context, fileID string, var
 		return nil, err
 	}
 
-	return &model.MediaDownload{URL: result.URL, ExpiresAt: result.ExpiresAt}, nil
+	return &model.MediaDownload{
+		URL:       result.URL,
+		ExpiresAt: result.ExpiresAt,
+	}, nil
 }
 
 func mediaActor(ctx context.Context) (media.Actor, error) {
@@ -135,7 +149,10 @@ func mediaActor(ctx context.Context) (media.Actor, error) {
 		return media.Actor{}, err
 	}
 
-	return media.Actor{UserID: auth.UserID, Roles: auth.Roles}, nil
+	return media.Actor{
+		UserID: auth.UserID,
+		Roles:  auth.Roles,
+	}, nil
 }
 
 func optionalMediaActor(ctx context.Context) media.Actor {
@@ -144,14 +161,22 @@ func optionalMediaActor(ctx context.Context) media.Actor {
 		return media.Actor{}
 	}
 
-	return media.Actor{UserID: auth.UserID, Roles: auth.Roles}
+	return media.Actor{
+		UserID: auth.UserID,
+		Roles:  auth.Roles,
+	}
 }
 
 func mediaUploadModel(item media.UploadTarget) *model.MediaUpload {
 	return &model.MediaUpload{
-		FileID: item.FileID, Mode: model.MediaUploadMode(item.Mode), URL: item.URL,
-		Fields: mediaFields(item.Fields), Headers: mediaFields(item.Headers), MultipartUploadID: item.MultipartID,
-		PartSize: int(item.PartSize), ExpiresAt: item.ExpiresAt,
+		FileID:            item.FileID,
+		Mode:              model.MediaUploadMode(item.Mode),
+		URL:               item.URL,
+		Fields:            mediaFields(item.Fields),
+		Headers:           mediaFields(item.Headers),
+		MultipartUploadID: item.MultipartID,
+		PartSize:          int(item.PartSize),
+		ExpiresAt:         item.ExpiresAt,
 	}
 }
 
@@ -163,7 +188,10 @@ func mediaFields(values map[string]string) []*model.MediaFormField {
 	sort.Strings(keys)
 	result := make([]*model.MediaFormField, 0, len(keys))
 	for _, key := range keys {
-		result = append(result, &model.MediaFormField{Name: key, Value: values[key]})
+		result = append(result, &model.MediaFormField{
+			Name:  key,
+			Value: values[key],
+		})
 	}
 
 	return result
@@ -171,10 +199,19 @@ func mediaFields(values map[string]string) []*model.MediaFormField {
 
 func mediaFileModel(item media.File) *model.MediaFile {
 	return &model.MediaFile{
-		ID: item.ID, OwnerUserID: item.OwnerUserID, Purpose: model.MediaPurpose(item.Purpose),
-		Visibility: model.MediaVisibility(item.Visibility), OriginalName: item.OriginalName,
-		DeclaredContentType: item.DeclaredContentType, DetectedContentType: item.DetectedContentType,
-		SizeBytes: int(item.SizeBytes), Status: model.MediaStatus(item.Status), FailureCode: item.FailureCode,
-		PublicURL: item.PublicURL, CreatedAt: item.CreatedAt, UpdatedAt: item.UpdatedAt, DeletedAt: item.DeletedAt,
+		ID:                  item.ID,
+		OwnerUserID:         item.OwnerUserID,
+		Purpose:             model.MediaPurpose(item.Purpose),
+		Visibility:          model.MediaVisibility(item.Visibility),
+		OriginalName:        item.OriginalName,
+		DeclaredContentType: item.DeclaredContentType,
+		DetectedContentType: item.DetectedContentType,
+		SizeBytes:           int(item.SizeBytes),
+		Status:              model.MediaStatus(item.Status),
+		FailureCode:         item.FailureCode,
+		PublicURL:           item.PublicURL,
+		CreatedAt:           item.CreatedAt,
+		UpdatedAt:           item.UpdatedAt,
+		DeletedAt:           item.DeletedAt,
 	}
 }

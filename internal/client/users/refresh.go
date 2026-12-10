@@ -17,7 +17,10 @@ func (c *Client) RefreshSession(ctx context.Context, token string) (*AuthPayload
 		return nil, err
 	}
 	if data.RefreshSession == nil {
-		return nil, &Error{Code: codeBadGateway, Message: "empty refresh response"}
+		return nil, &Error{
+			Code:    codeBadGateway,
+			Message: "empty refresh response",
+		}
 	}
 
 	return data.RefreshSession, nil
@@ -31,7 +34,10 @@ func (c *Client) RevokeRefreshSession(ctx context.Context, token string) error {
 		return err
 	}
 	if !data.Revoked {
-		return &Error{Code: codeBadGateway, Message: "refresh revocation unavailable"}
+		return &Error{
+			Code:    codeBadGateway,
+			Message: "refresh revocation unavailable",
+		}
 	}
 
 	return nil

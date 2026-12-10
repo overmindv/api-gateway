@@ -70,7 +70,10 @@ func (r *Resolver) savedWithProgress(ctx context.Context, p recommendations.Save
 	if p.IsOwner && r.Tasks != nil {
 		auth, _ := middleware.Auth(ctx)
 		q := &queryResolver{r}
-		history, partial, err := q.practiceEvidence(ctx, tasks.Actor{UserID: auth.UserID, Roles: auth.Roles})
+		history, partial, err := q.practiceEvidence(ctx, tasks.Actor{
+			UserID: auth.UserID,
+			Roles:  auth.Roles,
+		})
 		if err == nil && !partial {
 			available = true
 			accepted := map[string]bool{}
@@ -103,28 +106,71 @@ func (r *Resolver) savedWithProgress(ctx context.Context, p recommendations.Save
 }
 func savedModel(p recommendations.SavedPlan, available bool) *model.SavedLearningPlan {
 	d := p.Document
-	out := &model.SavedLearningPlan{ID: p.ID, Goal: d.Goal, IsOwner: p.IsOwner, Public: p.Public, Revision: int(p.Revision), Minutes: d.Minutes, SessionCount: d.SessionCount, ProgressAvailable: available, Materials: []*model.SavedLearningMaterial{}, Tasks: []*model.SavedLearningTask{}}
+	out := &model.SavedLearningPlan{
+		ID:                p.ID,
+		Goal:              d.Goal,
+		IsOwner:           p.IsOwner,
+		Public:            p.Public,
+		Revision:          int(p.Revision),
+		Minutes:           d.Minutes,
+		SessionCount:      d.SessionCount,
+		ProgressAvailable: available,
+		Materials:         []*model.SavedLearningMaterial{},
+		Tasks:             []*model.SavedLearningTask{},
+	}
 	for _, m := range d.Materials {
-		out.Materials = append(out.Materials, &model.SavedLearningMaterial{ID: m.ID, Title: m.Title, URL: m.URL, Action: m.Action, Minutes: m.Minutes, Status: model.MaterialProgress(m.Status)})
+		out.Materials = append(out.Materials, &model.SavedLearningMaterial{
+			ID:      m.ID,
+			Title:   m.Title,
+			URL:     m.URL,
+			Action:  m.Action,
+			Minutes: m.Minutes,
+			Status:  model.MaterialProgress(m.Status),
+		})
 	}
 	for _, t := range d.Tasks {
-		out.Tasks = append(out.Tasks, &model.SavedLearningTask{ID: t.ID, VersionID: t.VersionID, Title: t.Title, Minutes: t.Minutes, Completed: t.Completed})
+		out.Tasks = append(out.Tasks, &model.SavedLearningTask{
+			ID:        t.ID,
+			VersionID: t.VersionID,
+			Title:     t.Title,
+			Minutes:   t.Minutes,
+			Completed: t.Completed,
+		})
 	}
 
 	return out
 }
 func documentFrom(p *model.LearningPlan, goal string, minutes, sessions int) recommendations.SavedDocument {
-	d := recommendations.SavedDocument{Goal: goal, Minutes: minutes, SessionCount: sessions, TopicIDs: []string{}, Materials: []recommendations.SavedMaterial{}, Tasks: []recommendations.SavedTask{}}
+	d := recommendations.SavedDocument{
+		Goal:         goal,
+		Minutes:      minutes,
+		SessionCount: sessions,
+		TopicIDs:     []string{},
+		Materials:    []recommendations.SavedMaterial{},
+		Tasks:        []recommendations.SavedTask{},
+	}
 	for _, t := range p.Topics {
 		d.TopicIDs = append(d.TopicIDs, t.ID)
 	}
 	for _, m := range p.Materials {
-		d.Materials = append(d.Materials, recommendations.SavedMaterial{ID: m.ID, Title: m.Title, URL: m.URL, Action: m.Action, Minutes: m.Minutes, Status: "TODO"})
+		d.Materials = append(d.Materials, recommendations.SavedMaterial{
+			ID:      m.ID,
+			Title:   m.Title,
+			URL:     m.URL,
+			Action:  m.Action,
+			Minutes: m.Minutes,
+			Status:  "TODO",
+		})
 	}
 	if p.Practice != nil {
 		for _, session := range p.Practice.Sessions {
 			for _, t := range session.Items {
-				d.Tasks = append(d.Tasks, recommendations.SavedTask{ID: t.TaskID, VersionID: t.TaskVersionID, Title: t.Title, Minutes: t.EstimatedMinutes})
+				d.Tasks = append(d.Tasks, recommendations.SavedTask{
+					ID:        t.TaskID,
+					VersionID: t.TaskVersionID,
+					Title:     t.Title,
+					Minutes:   t.EstimatedMinutes,
+				})
 			}
 		}
 	}
@@ -146,7 +192,9 @@ func (r *mutationResolver) SaveLearningPlan(ctx context.Context, goal string, mi
 	existing, getErr := s.GetSaved(ctx, requestID, auth.UserID)
 	if getErr == nil {
 		if !existing.IsOwner {
-			return nil, &recommendations.Error{Code: codeNotFound}
+			return nil, &recommendations.Error{
+				Code: codeNotFound,
+			}
 		}
 
 		return r.savedWithProgress(ctx, existing), nil
@@ -162,7 +210,10 @@ func (r *mutationResolver) SaveLearningPlan(ctx context.Context, goal string, mi
 	if p.AiStatus != aiStatusGenerated && p.AiStatus != aiStatusCached {
 		return nil, practiceUnavailable()
 	}
-	saved, err := s.WriteSaved(ctx, "", "", auth.UserID, recommendations.SavedInput{ID: requestID, Document: documentFrom(p, goal, minutes, sessionCount)})
+	saved, err := s.WriteSaved(ctx, "", "", auth.UserID, recommendations.SavedInput{
+		ID:       requestID,
+		Document: documentFrom(p, goal, minutes, sessionCount),
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -170,10 +221,17 @@ func (r *mutationResolver) SaveLearningPlan(ctx context.Context, goal string, mi
 	return r.savedWithProgress(ctx, saved), nil
 }
 func (r *mutationResolver) UpdateLearningMaterial(ctx context.Context, id string, revision int, materialID string, status model.MaterialProgress) (*model.SavedLearningPlan, error) {
-	return r.changeSaved(ctx, id, "material", recommendations.SavedInput{Revision: int64(revision), MaterialID: materialID, Status: string(status)})
+	return r.changeSaved(ctx, id, "material", recommendations.SavedInput{
+		Revision:   int64(revision),
+		MaterialID: materialID,
+		Status:     string(status),
+	})
 }
 func (r *mutationResolver) SetLearningPlanPublic(ctx context.Context, id string, revision int, public bool) (*model.SavedLearningPlan, error) {
-	return r.changeSaved(ctx, id, "visibility", recommendations.SavedInput{Revision: int64(revision), Public: public})
+	return r.changeSaved(ctx, id, "visibility", recommendations.SavedInput{
+		Revision: int64(revision),
+		Public:   public,
+	})
 }
 func (r *mutationResolver) changeSaved(ctx context.Context, id, op string, in recommendations.SavedInput) (*model.SavedLearningPlan, error) {
 	auth, err := middleware.RequireAuth(ctx)
@@ -211,10 +269,14 @@ func (r *mutationResolver) RefreshLearningPlan(ctx context.Context, id string, r
 		return nil, err
 	}
 	if !old.IsOwner {
-		return nil, &recommendations.Error{Code: codeNotFound}
+		return nil, &recommendations.Error{
+			Code: codeNotFound,
+		}
 	}
 	if old.Revision != int64(revision) {
-		return nil, &recommendations.Error{Code: "CONFLICT"}
+		return nil, &recommendations.Error{
+			Code: "CONFLICT",
+		}
 	}
 	done := []string{}
 	for _, m := range old.Document.Materials {
@@ -235,7 +297,10 @@ func (r *mutationResolver) RefreshLearningPlan(ctx context.Context, id string, r
 		doc = old.Document
 	}
 
-	return r.changeSaved(ctx, id, "refresh", recommendations.SavedInput{Revision: int64(revision), Document: doc})
+	return r.changeSaved(ctx, id, "refresh", recommendations.SavedInput{
+		Revision: int64(revision),
+		Document: doc,
+	})
 }
 func (r *mutationResolver) CloneLearningPlan(ctx context.Context, id, requestID string) (*model.SavedLearningPlan, error) {
 	auth, err := middleware.RequireAuth(ctx)
@@ -249,7 +314,9 @@ func (r *mutationResolver) CloneLearningPlan(ctx context.Context, id, requestID 
 	if err != nil {
 		return nil, err
 	}
-	p, err := s.WriteSaved(ctx, id, "clone", auth.UserID, recommendations.SavedInput{ID: requestID})
+	p, err := s.WriteSaved(ctx, id, "clone", auth.UserID, recommendations.SavedInput{
+		ID: requestID,
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -262,5 +329,8 @@ func (r *mutationResolver) RemoveLearningPlanTask(ctx context.Context, id string
 		return nil, practiceInvalid()
 	}
 
-	return r.changeSaved(ctx, id, "remove_task", recommendations.SavedInput{Revision: int64(revision), TaskID: taskID})
+	return r.changeSaved(ctx, id, "remove_task", recommendations.SavedInput{
+		Revision: int64(revision),
+		TaskID:   taskID,
+	})
 }

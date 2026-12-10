@@ -21,13 +21,19 @@ func reviewStatusModel(result *pb.GetReviewRevisionStatusResponse) *model.Materi
 	assignments := make([]*model.MaterialReviewAssignment, 0, len(result.GetAssignments()))
 	for _, assignment := range result.GetAssignments() {
 		assignments = append(assignments, &model.MaterialReviewAssignment{
-			ReviewerID: assignment.GetReviewerId(), Slot: int(assignment.GetSlot()),
+			ReviewerID: assignment.GetReviewerId(),
+			Slot:       int(assignment.GetSlot()),
 		})
 	}
 
 	return &model.MaterialReviewStatus{
-		RevisionID: result.GetRevisionId(), Current: result.GetCurrent(), Decisions: decisions, Assignments: assignments,
-		Outcome: outcome, WaitReason: materialOptional(result.GetWaitReason()), TopicID: materialOptional(result.GetTopicId()),
+		RevisionID:  result.GetRevisionId(),
+		Current:     result.GetCurrent(),
+		Decisions:   decisions,
+		Assignments: assignments,
+		Outcome:     outcome,
+		WaitReason:  materialOptional(result.GetWaitReason()),
+		TopicID:     materialOptional(result.GetTopicId()),
 	}
 }
 
@@ -38,8 +44,11 @@ func reviewDecisionModel(decision *pb.ReviewDecision) *model.MaterialReviewDecis
 	}
 
 	return &model.MaterialReviewDecision{
-		ReviewerID: decision.GetReviewerId(), Decision: kind, Reason: decision.GetReason(),
-		CreatedAt: materialTimestamp(decision.GetCreatedAt()), Legacy: decision.GetLegacy(),
+		ReviewerID: decision.GetReviewerId(),
+		Decision:   kind,
+		Reason:     decision.GetReason(),
+		CreatedAt:  materialTimestamp(decision.GetCreatedAt()),
+		Legacy:     decision.GetLegacy(),
 	}
 }
 
@@ -49,10 +58,15 @@ func reviewThreadModel(thread *pb.ReviewThread) *model.MaterialReviewThread {
 	}
 
 	return &model.MaterialReviewThread{
-		ID: strconv.FormatInt(thread.GetId(), 10), RevisionID: thread.GetRevisionId(),
-		LineNumber: int(thread.GetLineNumber()), AuthorID: thread.GetAuthorId(), Body: thread.GetBody(),
-		CreatedAt: materialTimestamp(thread.GetCreatedAt()), Resolved: thread.GetResolved(),
-		ResolvedAt: materialOptional(materialTimestamp(thread.GetResolvedAt())), ResolvedBy: materialOptional(thread.GetResolvedBy()),
+		ID:         strconv.FormatInt(thread.GetId(), 10),
+		RevisionID: thread.GetRevisionId(),
+		LineNumber: int(thread.GetLineNumber()),
+		AuthorID:   thread.GetAuthorId(),
+		Body:       thread.GetBody(),
+		CreatedAt:  materialTimestamp(thread.GetCreatedAt()),
+		Resolved:   thread.GetResolved(),
+		ResolvedAt: materialOptional(materialTimestamp(thread.GetResolvedAt())),
+		ResolvedBy: materialOptional(thread.GetResolvedBy()),
 	}
 }
 
@@ -62,7 +76,9 @@ func reviewReplyModel(reply *pb.ReviewReply) *model.MaterialReviewReply {
 	}
 
 	return &model.MaterialReviewReply{
-		ID: strconv.FormatInt(reply.GetId(), 10), AuthorID: reply.GetAuthorId(), Body: reply.GetBody(),
+		ID:        strconv.FormatInt(reply.GetId(), 10),
+		AuthorID:  reply.GetAuthorId(),
+		Body:      reply.GetBody(),
 		CreatedAt: materialTimestamp(reply.GetCreatedAt()),
 	}
 }
@@ -75,7 +91,10 @@ func reviewThreadPageModel(page *pb.ListReviewThreadsResponse) *model.MaterialRe
 		}
 	}
 
-	return &model.MaterialReviewThreadPage{Items: items, NextAfterID: reviewPageCursor(page.GetNextAfterId())}
+	return &model.MaterialReviewThreadPage{
+		Items:       items,
+		NextAfterID: reviewPageCursor(page.GetNextAfterId()),
+	}
 }
 
 func reviewReplyPageModel(page *pb.ListReviewRepliesResponse) *model.MaterialReviewReplyPage {
@@ -86,7 +105,10 @@ func reviewReplyPageModel(page *pb.ListReviewRepliesResponse) *model.MaterialRev
 		}
 	}
 
-	return &model.MaterialReviewReplyPage{Items: items, NextAfterID: reviewPageCursor(page.GetNextAfterId())}
+	return &model.MaterialReviewReplyPage{
+		Items:       items,
+		NextAfterID: reviewPageCursor(page.GetNextAfterId()),
+	}
 }
 
 func reviewPageCursor(id int64) *string {

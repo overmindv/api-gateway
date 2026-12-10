@@ -167,7 +167,10 @@ type Client struct {
 func New(baseURL, token string, timeout time.Duration, log *slog.Logger) *Client {
 	client := httpx.NewHTTPClient("recommendations", timeout)
 
-	serviceHeader := httpx.Header{Name: "Authorization", Value: "Bearer " + token}
+	serviceHeader := httpx.Header{
+		Name:  "Authorization",
+		Value: "Bearer " + token,
+	}
 	legacy := httpx.New("recommendations", baseURL, client, log, func(status int) error {
 		code := codeServiceUnavailable
 		switch status {
@@ -181,17 +184,27 @@ func New(baseURL, token string, timeout time.Duration, log *slog.Logger) *Client
 			code = codeNotFound
 		}
 
-		return &Error{Code: code}
+		return &Error{
+			Code: code,
+		}
 	}, serviceHeader)
 	learner := httpx.New("recommendations", baseURL, client, log, func(int) error {
-		return &Error{Code: codeServiceUnavailable, acceptUpstream: true}
+		return &Error{
+			Code:           codeServiceUnavailable,
+			acceptUpstream: true,
+		}
 	}, serviceHeader)
 
-	return &Client{hx: legacy, learnerHx: learner}
+	return &Client{
+		hx:        legacy,
+		learnerHx: learner,
+	}
 }
 
 func (c *Client) GetGoal(ctx context.Context, userID string) (*Goal, error) {
-	goal, err := httpx.DoJSON[Goal](c.hx, ctx, http.MethodGet, "/v1/practice-goal", nil, httpx.Actor{UserID: userID})
+	goal, err := httpx.DoJSON[Goal](c.hx, ctx, http.MethodGet, "/v1/practice-goal", nil, httpx.Actor{
+		UserID: userID,
+	})
 	if err != nil {
 		var upstream *Error
 		if errors.As(err, &upstream) && upstream.Code == codeNotFound {
@@ -205,7 +218,9 @@ func (c *Client) GetGoal(ctx context.Context, userID string) (*Goal, error) {
 }
 
 func (c *Client) SaveGoal(ctx context.Context, input GoalInput, userID string) (Goal, error) {
-	goal, err := httpx.DoJSON[Goal](c.hx, ctx, http.MethodPut, "/v1/practice-goal", input, httpx.Actor{UserID: userID})
+	goal, err := httpx.DoJSON[Goal](c.hx, ctx, http.MethodPut, "/v1/practice-goal", input, httpx.Actor{
+		UserID: userID,
+	})
 	if err != nil {
 		return Goal{}, goalError(err)
 	}
@@ -214,7 +229,9 @@ func (c *Client) SaveGoal(ctx context.Context, input GoalInput, userID string) (
 }
 
 func (c *Client) DeleteGoal(ctx context.Context, userID string) error {
-	_, err := httpx.DoJSON[struct{}](c.hx, ctx, http.MethodDelete, "/v1/practice-goal", nil, httpx.Actor{UserID: userID})
+	_, err := httpx.DoJSON[struct{}](c.hx, ctx, http.MethodDelete, "/v1/practice-goal", nil, httpx.Actor{
+		UserID: userID,
+	})
 
 	return goalError(err)
 }
@@ -228,18 +245,24 @@ func goalError(err error) error {
 		return upstream
 	}
 
-	return &Error{Code: codeServiceUnavailable}
+	return &Error{
+		Code: codeServiceUnavailable,
+	}
 }
 
 func (c *Client) PracticePlan(ctx context.Context, input Request, userID string) (Plan, error) {
-	plan, err := httpx.DoJSON[Plan](c.hx, ctx, http.MethodPost, "/v1/practice-plan", input, httpx.Actor{UserID: userID})
+	plan, err := httpx.DoJSON[Plan](c.hx, ctx, http.MethodPost, "/v1/practice-plan", input, httpx.Actor{
+		UserID: userID,
+	})
 	if err != nil {
 		var upstream *Error
 		if errors.As(err, &upstream) {
 			return Plan{}, upstream
 		}
 
-		return Plan{}, &Error{Code: codeServiceUnavailable}
+		return Plan{}, &Error{
+			Code: codeServiceUnavailable,
+		}
 	}
 
 	return plan, nil

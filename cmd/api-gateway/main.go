@@ -88,7 +88,10 @@ func main() {
 		authenticator = asymmetric
 	}
 	authenticator.SetSessionVerifier(usersService)
-	httpServer := server.NewWithServices(cfg.HTTP, usersService, entitiesService, tasksService, taskHunterService, mediaService, feedService, recommendationsService, usersService, authenticator, cfg.Session.Secure, log, requestLog, graphqldelivery.HandlerOptions{Content: contentService, Rating: ratingService})
+	httpServer := server.NewWithServices(cfg.HTTP, usersService, entitiesService, tasksService, taskHunterService, mediaService, feedService, recommendationsService, usersService, authenticator, cfg.Session.Secure, log, requestLog, graphqldelivery.HandlerOptions{
+		Content: contentService,
+		Rating:  ratingService,
+	})
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()

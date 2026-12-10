@@ -17,7 +17,9 @@ func (r *queryResolver) MyRatingVisibility(ctx context.Context) (bool, error) {
 		return false, err
 	}
 	if user == nil {
-		return false, &users.Error{Code: codeServiceUnavailable}
+		return false, &users.Error{
+			Code: codeServiceUnavailable,
+		}
 	}
 
 	return user.LeaderboardVisible, nil
@@ -28,12 +30,16 @@ func (r *mutationResolver) SetMyRatingVisibility(ctx context.Context, visible bo
 	if err != nil {
 		return false, err
 	}
-	user, err := r.Users.UpdateUser(ctx, actor.UserID, users.UpdateUserInput{LeaderboardVisible: &visible})
+	user, err := r.Users.UpdateUser(ctx, actor.UserID, users.UpdateUserInput{
+		LeaderboardVisible: &visible,
+	})
 	if err != nil {
 		return false, err
 	}
 	if user == nil {
-		return false, &users.Error{Code: codeServiceUnavailable}
+		return false, &users.Error{
+			Code: codeServiceUnavailable,
+		}
 	}
 
 	return user.LeaderboardVisible, nil

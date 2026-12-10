@@ -147,7 +147,10 @@ func (c *Client) AccountExport(ctx context.Context, id string) (AccountExport, e
 
 func privacyRequestPath(id, suffix string) (string, error) {
 	if uuid.Validate(id) != nil {
-		return "", &Error{Code: codePrivacyRequestInvalid, Message: "privacy request not found"}
+		return "", &Error{
+			Code:    codePrivacyRequestInvalid,
+			Message: "privacy request not found",
+		}
 	}
 
 	return "/requests/" + url.PathEscape(id) + suffix, nil
@@ -207,10 +210,16 @@ func (c *Client) privacyCall(ctx context.Context, method, suffix string, body an
 	response, err := client.Do(request)
 	if err != nil {
 		if errors.Is(err, context.DeadlineExceeded) || errors.Is(callCtx.Err(), context.DeadlineExceeded) {
-			return &Error{Code: codeDeadlineExceeded, Message: "privacy request timed out"}
+			return &Error{
+				Code:    codeDeadlineExceeded,
+				Message: "privacy request timed out",
+			}
 		}
 
-		return &Error{Code: codeServiceUnavailable, Message: usersUnavailableMessage}
+		return &Error{
+			Code:    codeServiceUnavailable,
+			Message: usersUnavailableMessage,
+		}
 	}
 	defer func() { _ = response.Body.Close() }()
 
@@ -223,7 +232,10 @@ func (c *Client) privacyCall(ctx context.Context, method, suffix string, body an
 		return nil
 	}
 	if err = json.NewDecoder(io.LimitReader(response.Body, limit)).Decode(target); err != nil {
-		return &Error{Code: codeBadGateway, Message: "users returned invalid privacy data"}
+		return &Error{
+			Code:    codeBadGateway,
+			Message: "users returned invalid privacy data",
+		}
 	}
 
 	return nil
@@ -245,5 +257,8 @@ func privacyStatusError(status int) error {
 		code = codeServiceUnavailable
 	}
 
-	return &Error{Code: code, Message: "privacy request rejected"}
+	return &Error{
+		Code:    code,
+		Message: "privacy request rejected",
+	}
 }

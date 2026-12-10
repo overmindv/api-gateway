@@ -32,7 +32,10 @@ type dependencyTransport struct {
 
 func newDependencyTransport(name string, base http.RoundTripper, limit int) *dependencyTransport {
 	return &dependencyTransport{
-		name: name, base: base, slots: make(chan struct{}, limit), probes: make(chan struct{}, maxConcurrentProbes),
+		name:   name,
+		base:   base,
+		slots:  make(chan struct{}, limit),
+		probes: make(chan struct{}, maxConcurrentProbes),
 		tracer: otel.Tracer("overmindv.api-gateway.downstream"),
 	}
 }
@@ -98,7 +101,11 @@ func (t *dependencyTransport) RoundTrip(req *http.Request) (*http.Response, erro
 	if resp.StatusCode >= http.StatusInternalServerError {
 		span.SetStatus(codes.Error, "downstream failure")
 	}
-	resp.Body = &dependencyBody{ReadCloser: resp.Body, span: span, release: func() { <-slots }}
+	resp.Body = &dependencyBody{
+		ReadCloser: resp.Body,
+		span:       span,
+		release:    func() { <-slots },
+	}
 
 	return resp, nil
 }

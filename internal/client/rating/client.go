@@ -48,7 +48,9 @@ type Service interface {
 	History(context.Context, string, int, string) (Page[Entry], error)
 }
 
-type Client struct{ hx *httpx.Client }
+type Client struct {
+	hx *httpx.Client
+}
 
 func New(baseURL, token string, timeout time.Duration, log *slog.Logger) *Client {
 	httpClient := httpx.NewHTTPClient("rating", timeout)
@@ -58,9 +60,14 @@ func New(baseURL, token string, timeout time.Duration, log *slog.Logger) *Client
 		}
 
 		return ErrUnavailable
-	}, httpx.Header{Name: "Authorization", Value: "Bearer " + token})
+	}, httpx.Header{
+		Name:  "Authorization",
+		Value: "Bearer " + token,
+	})
 
-	return &Client{hx: client}
+	return &Client{
+		hx: client,
+	}
 }
 
 func (c *Client) Leaderboard(ctx context.Context, mode string, limit int, cursor string) (Page[Score], error) {
@@ -71,11 +78,15 @@ func (c *Client) Leaderboard(ctx context.Context, mode string, limit int, cursor
 }
 
 func (c *Client) MyRating(ctx context.Context, actor string) (Balance, error) {
-	return httpx.DoJSON[Balance](c.hx, ctx, http.MethodGet, "/v1/me/rating", nil, httpx.Actor{UserID: actor})
+	return httpx.DoJSON[Balance](c.hx, ctx, http.MethodGet, "/v1/me/rating", nil, httpx.Actor{
+		UserID: actor,
+	})
 }
 
 func (c *Client) History(ctx context.Context, actor string, limit int, cursor string) (Page[Entry], error) {
-	return httpx.DoJSON[Page[Entry]](c.hx, ctx, http.MethodGet, "/v1/me/ledger?"+pageQuery(limit, cursor).Encode(), nil, httpx.Actor{UserID: actor})
+	return httpx.DoJSON[Page[Entry]](c.hx, ctx, http.MethodGet, "/v1/me/ledger?"+pageQuery(limit, cursor).Encode(), nil, httpx.Actor{
+		UserID: actor,
+	})
 }
 
 func pageQuery(limit int, cursor string) url.Values {

@@ -14,7 +14,11 @@ import (
 
 // optionsForQuery собирает параметры поиска для каталога: только активные элементы.
 func optionsForQuery(query string, limit int) entities.ListOptions {
-	return entities.ListOptions{Search: query, Status: statusActive, Limit: limit}
+	return entities.ListOptions{
+		Search: query,
+		Status: statusActive,
+		Limit:  limit,
+	}
 }
 
 // Search — единый поиск по каталогу, опубликованным задачам и доступным материалам.
@@ -88,7 +92,10 @@ func (r *queryResolver) Search(ctx context.Context, query string, limit int) (*m
 	}()
 	go func() {
 		defer wg.Done()
-		list, err := r.Tasks.ListPublished(ctx, tasks.TaskFilter{Search: query, Limit: limit})
+		list, err := r.Tasks.ListPublished(ctx, tasks.TaskFilter{
+			Search: query,
+			Limit:  limit,
+		})
 		if err != nil {
 			r.Log.With("kind", "tasks", "err", err).Error("search failed for kind")
 			errCh <- err
@@ -102,12 +109,21 @@ func (r *queryResolver) Search(ctx context.Context, query string, limit int) (*m
 		go func() {
 			defer wg.Done()
 			if r.Content == nil {
-				errCh <- &contentclient.Error{Code: codeServiceUnavailable}
+				errCh <- &contentclient.Error{
+					Code: codeServiceUnavailable,
+				}
 
 				return
 			}
-			page, listErr := r.Content.List(ctx, contentclient.Actor{UserID: auth.UserID, RequestID: middleware.RequestID(ctx)},
-				&pb.ListContentCatalogRequest{Status: statusPublished, PageSize: pageSize, Search: query})
+			page, listErr := r.Content.List(ctx, contentclient.Actor{
+				UserID:    auth.UserID,
+				RequestID: middleware.RequestID(ctx),
+			},
+				&pb.ListContentCatalogRequest{
+					Status:   statusPublished,
+					PageSize: pageSize,
+					Search:   query,
+				})
 			if listErr != nil {
 				r.Log.With("kind", "materials", "err", listErr).Error("search failed for kind")
 				errCh <- listErr

@@ -36,7 +36,11 @@ func (r *queryResolver) Feed(ctx context.Context, pagination *model.PaginationIn
 		})
 	}
 
-	return &model.FeedConnection{Items: items, Limit: result.Limit, Offset: result.Offset}, nil
+	return &model.FeedConnection{
+		Items:  items,
+		Limit:  result.Limit,
+		Offset: result.Offset,
+	}, nil
 }
 
 // feedKind маппит строковый kind из feed-сервиса в GraphQL enum.

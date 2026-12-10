@@ -12,7 +12,9 @@ import (
 func (r *queryResolver) MaterialChangeProposal(ctx context.Context, id string) (*model.MaterialChangeProposal, error) {
 	id, err := materialID(id)
 
-	return resolveProposal(ctx, r.Resolver, &pb.GetChangeProposalRequest{ProposalId: id}, err,
+	return resolveProposal(ctx, r.Resolver, &pb.GetChangeProposalRequest{
+		ProposalId: id,
+	}, err,
 		contentclient.ProposalService.GetProposal, func(resp *pb.GetChangeProposalResponse) *model.MaterialChangeProposal {
 			return proposalModel(resp.GetProposal())
 		})
@@ -20,7 +22,9 @@ func (r *queryResolver) MaterialChangeProposal(ctx context.Context, id string) (
 
 func (r *queryResolver) MaterialChangeHistory(ctx context.Context, proposalID string, limit int, beforeOrdinal *int) (*model.MaterialChangeHistoryPage, error) {
 	id, err := materialID(proposalID)
-	req := &pb.ListChangeProposalHistoryRequest{ProposalId: id}
+	req := &pb.ListChangeProposalHistoryRequest{
+		ProposalId: id,
+	}
 	if limit < 1 || limit > 50 {
 		err = invalidMaterialInput()
 	} else {
@@ -39,7 +43,9 @@ func (r *queryResolver) MaterialChangeHistory(ctx context.Context, proposalID st
 
 func (r *queryResolver) MaterialChangeDiff(ctx context.Context, proposalID string, revisionID *string) (*model.MaterialChangeDiff, error) {
 	id, err := materialID(proposalID)
-	req := &pb.GetChangeProposalDiffRequest{ProposalId: id}
+	req := &pb.GetChangeProposalDiffRequest{
+		ProposalId: id,
+	}
 	if err == nil && revisionID != nil {
 		req.RevisionId, err = materialID(*revisionID)
 	}
@@ -53,7 +59,10 @@ func (r *mutationResolver) SubmitMaterialPublication(ctx context.Context, id str
 	if err == nil {
 		revisionID, err = materialID(expectedRevisionID)
 	}
-	req := &pb.SubmitInitialPublicationRequest{ContentItemId: itemID, ExpectedRevisionId: revisionID}
+	req := &pb.SubmitInitialPublicationRequest{
+		ContentItemId:      itemID,
+		ExpectedRevisionId: revisionID,
+	}
 
 	return resolveProposal(ctx, r.Resolver, req, err, contentclient.ProposalService.SubmitInitialPublication,
 		func(resp *pb.SubmitInitialPublicationResponse) *model.MaterialChangeProposal {
@@ -64,7 +73,10 @@ func (r *mutationResolver) SubmitMaterialPublication(ctx context.Context, id str
 func (r *mutationResolver) OpenMaterialChange(ctx context.Context, input model.OpenMaterialChangeInput) (*model.MaterialChangeProposal, error) {
 	id, revision, err := proposalWriteInput(input.MaterialID, input.BaseRevisionID, input.Source, input.Message)
 	req := &pb.OpenChangeProposalRequest{
-		ContentItemId: id, BaseRevisionId: revision, Source: input.Source, Message: input.Message,
+		ContentItemId:  id,
+		BaseRevisionId: revision,
+		Source:         input.Source,
+		Message:        input.Message,
 	}
 	if err == nil {
 		req.Attachments, err = proposalAttachments(input.Attachments)
@@ -79,7 +91,10 @@ func (r *mutationResolver) OpenMaterialChange(ctx context.Context, input model.O
 func (r *mutationResolver) AppendMaterialChange(ctx context.Context, input model.AppendMaterialChangeInput) (*model.MaterialChangeProposal, error) {
 	id, revision, err := proposalWriteInput(input.ProposalID, input.ExpectedHeadID, input.Source, input.Message)
 	req := &pb.AppendChangeProposalRevisionRequest{
-		ProposalId: id, ExpectedHeadId: revision, Source: input.Source, Message: input.Message,
+		ProposalId:     id,
+		ExpectedHeadId: revision,
+		Source:         input.Source,
+		Message:        input.Message,
 	}
 	if err == nil {
 		req.Attachments, err = proposalAttachments(input.Attachments)
@@ -94,7 +109,9 @@ func (r *mutationResolver) AppendMaterialChange(ctx context.Context, input model
 func (r *mutationResolver) CloseMaterialChange(ctx context.Context, proposalID string) (*model.MaterialChangeProposal, error) {
 	id, err := materialID(proposalID)
 
-	return resolveProposal(ctx, r.Resolver, &pb.CloseChangeProposalRequest{ProposalId: id}, err,
+	return resolveProposal(ctx, r.Resolver, &pb.CloseChangeProposalRequest{
+		ProposalId: id,
+	}, err,
 		contentclient.ProposalService.CloseProposal, func(resp *pb.CloseChangeProposalResponse) *model.MaterialChangeProposal {
 			return proposalModel(resp.GetProposal())
 		})
@@ -116,7 +133,9 @@ func resolveProposal[Req, Resp, View any](ctx context.Context, r *Resolver, req 
 	}
 	payload := view(result)
 	if payload == nil {
-		return nil, &contentclient.Error{Code: codeServiceUnavailable}
+		return nil, &contentclient.Error{
+			Code: codeServiceUnavailable,
+		}
 	}
 
 	return payload, nil
@@ -141,7 +160,9 @@ func proposalAttachments(input []*model.MaterialAttachmentInput) (*pb.Attachment
 		return nil, err
 	}
 
-	return &pb.AttachmentSet{Assets: assets}, nil
+	return &pb.AttachmentSet{
+		Assets: assets,
+	}, nil
 }
 
 func proposalModel(item *pb.ChangeProposal) *model.MaterialChangeProposal {
@@ -151,15 +172,24 @@ func proposalModel(item *pb.ChangeProposal) *model.MaterialChangeProposal {
 	}
 
 	return &model.MaterialChangeProposal{
-		ID: item.GetId(), MaterialID: item.GetContentItemId(), BaseRevisionID: item.GetBaseRevisionId(), AuthorID: item.GetAuthorId(),
-		Status: model.MaterialChangeStatus(item.GetStatus()), CreatedAt: materialTimestamp(item.GetCreatedAt()),
-		ClosedAt: materialOptional(materialTimestamp(item.GetClosedAt())), BaseOutdated: item.GetBaseOutdated(),
+		ID:                 item.GetId(),
+		MaterialID:         item.GetContentItemId(),
+		BaseRevisionID:     item.GetBaseRevisionId(),
+		AuthorID:           item.GetAuthorId(),
+		Status:             model.MaterialChangeStatus(item.GetStatus()),
+		CreatedAt:          materialTimestamp(item.GetCreatedAt()),
+		ClosedAt:           materialOptional(materialTimestamp(item.GetClosedAt())),
+		BaseOutdated:       item.GetBaseOutdated(),
 		InitialPublication: item.GetInitialPublication(),
 		MergedRevisionID:   materialOptional(item.GetMergedRevisionId()),
 		Head: &model.MaterialChangeRevision{
-			ID: head.GetId(), ParentRevisionID: materialOptional(head.GetParentRevisionId()), Ordinal: int(head.GetOrdinal()),
-			Source: head.GetSource(), Message: head.GetMessage(), CreatedAt: materialTimestamp(head.GetCreatedAt()),
-			Attachments: materialAttachmentModels(head.GetAssets()),
+			ID:               head.GetId(),
+			ParentRevisionID: materialOptional(head.GetParentRevisionId()),
+			Ordinal:          int(head.GetOrdinal()),
+			Source:           head.GetSource(),
+			Message:          head.GetMessage(),
+			CreatedAt:        materialTimestamp(head.GetCreatedAt()),
+			Attachments:      materialAttachmentModels(head.GetAssets()),
 		},
 	}
 }
@@ -171,11 +201,18 @@ func proposalHistoryModel(result *pb.ListChangeProposalHistoryResponse) *model.M
 	items := make([]*model.MaterialChangeHistoryEntry, 0, len(result.GetEntries()))
 	for _, entry := range result.GetEntries() {
 		items = append(items, &model.MaterialChangeHistoryEntry{
-			ID: entry.GetId(), ParentRevisionID: materialOptional(entry.GetParentRevisionId()), BaseRevisionID: entry.GetBaseRevisionId(),
-			Ordinal: int(entry.GetOrdinal()), AuthorID: entry.GetAuthorId(), Message: entry.GetMessage(), CreatedAt: materialTimestamp(entry.GetCreatedAt()),
+			ID:               entry.GetId(),
+			ParentRevisionID: materialOptional(entry.GetParentRevisionId()),
+			BaseRevisionID:   entry.GetBaseRevisionId(),
+			Ordinal:          int(entry.GetOrdinal()),
+			AuthorID:         entry.GetAuthorId(),
+			Message:          entry.GetMessage(),
+			CreatedAt:        materialTimestamp(entry.GetCreatedAt()),
 		})
 	}
-	page := &model.MaterialChangeHistoryPage{Items: items}
+	page := &model.MaterialChangeHistoryPage{
+		Items: items,
+	}
 	if cursor := result.GetNextBeforeOrdinal(); cursor > 0 {
 		next := int(cursor)
 		page.NextBeforeOrdinal = &next
@@ -190,7 +227,9 @@ func proposalDiffModel(result *pb.GetChangeProposalDiffResponse) *model.Material
 	}
 
 	return &model.MaterialChangeDiff{
-		BaseRevisionID: result.GetBaseRevisionId(), RevisionID: result.GetRevisionId(),
-		UnifiedDiff: result.GetUnifiedDiff(), Truncated: result.GetTruncated(),
+		BaseRevisionID: result.GetBaseRevisionId(),
+		RevisionID:     result.GetRevisionId(),
+		UnifiedDiff:    result.GetUnifiedDiff(),
+		Truncated:      result.GetTruncated(),
 	}
 }

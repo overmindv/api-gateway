@@ -34,7 +34,9 @@ func (r *queryResolver) Material(ctx context.Context, id string) (*model.Materia
 	if err != nil {
 		return nil, err
 	}
-	result, err := client.Get(ctx, actor, &pb.GetContentItemRequest{Id: id})
+	result, err := client.Get(ctx, actor, &pb.GetContentItemRequest{
+		Id: id,
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -51,14 +53,18 @@ func (r *queryResolver) PublishedMaterial(ctx context.Context, id string) (*mode
 	if err != nil {
 		return nil, err
 	}
-	result, err := client.GetPublished(ctx, actor, &pb.GetPublishedContentItemRequest{Id: id})
+	result, err := client.GetPublished(ctx, actor, &pb.GetPublishedContentItemRequest{
+		Id: id,
+	})
 	if err != nil {
 		return nil, err
 	}
 	item := result.GetItem()
 	if item.GetStatus() != statusPublished || item.GetPublishedRevisionId() == "" ||
 		item.GetCurrentRevision().GetId() != item.GetPublishedRevisionId() {
-		return nil, &contentclient.Error{Code: "NOT_FOUND"}
+		return nil, &contentclient.Error{
+			Code: "NOT_FOUND",
+		}
 	}
 
 	return materialModel(item), nil
@@ -116,7 +122,9 @@ func (r *mutationResolver) SaveMaterialDraft(ctx context.Context, input model.Sa
 		return nil, err
 	}
 	if revision == nil {
-		return nil, &contentclient.Error{Code: codeServiceUnavailable}
+		return nil, &contentclient.Error{
+			Code: codeServiceUnavailable,
+		}
 	}
 
 	return materialRevisionModel(revision), nil
@@ -124,7 +132,9 @@ func (r *mutationResolver) SaveMaterialDraft(ctx context.Context, input model.Sa
 
 func materialResult(item *pb.ContentItem) (*model.Material, error) {
 	if item == nil {
-		return nil, &contentclient.Error{Code: codeServiceUnavailable}
+		return nil, &contentclient.Error{
+			Code: codeServiceUnavailable,
+		}
 	}
 
 	return materialModel(item), nil

@@ -37,7 +37,9 @@ type Service interface {
 	SaveDraft(context.Context, Actor, *pb.CreateContentRevisionRequest, *pb.DraftMetadata) (*pb.ContentRevision, error)
 }
 
-type Error struct{ Code string }
+type Error struct {
+	Code string
+}
 
 func (e *Error) Error() string { return e.Code }
 
@@ -65,8 +67,13 @@ func New(cfg config.Content) (*Client, error) {
 		return nil, err
 	}
 
-	return &Client{conn: conn, rpc: pb.NewContentServiceClient(conn), token: cfg.ServiceToken,
-		moderationToken: cfg.ModerationToken, timeout: cfg.Timeout}, nil
+	return &Client{
+		conn:            conn,
+		rpc:             pb.NewContentServiceClient(conn),
+		token:           cfg.ServiceToken,
+		moderationToken: cfg.ModerationToken,
+		timeout:         cfg.Timeout,
+	}, nil
 }
 
 func contentCredentials(cfg config.Content) (credentials.TransportCredentials, error) {
@@ -77,7 +84,9 @@ func contentCredentials(cfg config.Content) (credentials.TransportCredentials, e
 
 		return insecure.NewCredentials(), nil
 	}
-	tlsConfig := &tls.Config{MinVersion: tls.VersionTLS12}
+	tlsConfig := &tls.Config{
+		MinVersion: tls.VersionTLS12,
+	}
 	if cfg.CAFile != "" {
 		pem, err := os.ReadFile(cfg.CAFile)
 		if err != nil {
@@ -102,11 +111,15 @@ func call[Req, Resp any](ctx context.Context, c *Client, actor Actor, req *Req,
 func callWithToken[Req, Resp any](ctx context.Context, token string, timeout time.Duration, actor Actor, req *Req,
 	rpc func(context.Context, *Req, ...grpc.CallOption) (*Resp, error)) (*Resp, error) {
 	if token == "" {
-		return nil, &Error{Code: codeUnavailable}
+		return nil, &Error{
+			Code: codeUnavailable,
+		}
 	}
 	id, err := uuid.Parse(actor.UserID)
 	if err != nil || id == uuid.Nil || len(actor.UserID) != 36 {
-		return nil, &Error{Code: "UNAUTHENTICATED"}
+		return nil, &Error{
+			Code: "UNAUTHENTICATED",
+		}
 	}
 	md := metadata.Pairs("authorization", "Bearer "+token, "x-user-id", id.String())
 	if len(actor.RequestID) <= 128 && actor.RequestID != "" &&
@@ -154,7 +167,9 @@ func rpcError(err error) error {
 		code = "CANCELED"
 	}
 
-	return &Error{Code: code}
+	return &Error{
+		Code: code,
+	}
 }
 
 func (c *Client) List(ctx context.Context, actor Actor, req *pb.ListContentCatalogRequest) (*pb.ListContentCatalogResponse, error) {
@@ -187,7 +202,10 @@ func (c *Client) SaveDraft(ctx context.Context, actor Actor, req *pb.CreateConte
 
 		return result.GetRevision(), err
 	}
-	result, err := call(ctx, c, actor, &pb.SaveContentDraftRequest{Revision: req, DraftMetadata: draft}, c.rpc.SaveContentDraft)
+	result, err := call(ctx, c, actor, &pb.SaveContentDraftRequest{
+		Revision:      req,
+		DraftMetadata: draft,
+	}, c.rpc.SaveContentDraft)
 
 	return result.GetRevision(), err
 }

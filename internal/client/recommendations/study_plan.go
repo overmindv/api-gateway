@@ -240,7 +240,9 @@ func (c *Client) studyPlanProgress(ctx context.Context, goalID string, planVersi
 
 	return learnerCall[StudyPlan](c, ctx, http.MethodPut, path, struct {
 		PlanVersion int64 `json:"plan_version"`
-	}{PlanVersion: planVersion})
+	}{
+		PlanVersion: planVersion,
+	})
 }
 
 func studyPlanPath(goalID string) string { return learnerGoalPath(goalID) + "/study-plan" }

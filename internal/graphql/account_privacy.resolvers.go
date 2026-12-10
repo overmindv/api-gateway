@@ -87,7 +87,10 @@ func (r *mutationResolver) preparePrivacy(ctx context.Context, kind, password st
 		return nil, err
 	}
 
-	return &model.PrivacyRequestStart{Request: privacyRequestModel(start.Request), Receipt: start.Receipt}, nil
+	return &model.PrivacyRequestStart{
+		Request: privacyRequestModel(start.Request),
+		Receipt: start.Receipt,
+	}, nil
 }
 
 // privacyService получает опциональный privacy-контракт Users.
@@ -133,17 +136,27 @@ func accountExportModel(value users.AccountExport) *model.AccountExport {
 		for _, page := range value.Services[owner] {
 			pages = append(pages, accountExportPageModel(page))
 		}
-		services = append(services, &model.AccountExportService{Owner: owner, Pages: pages})
+		services = append(services, &model.AccountExportService{
+			Owner: owner,
+			Pages: pages,
+		})
 	}
 
 	return &model.AccountExport{
 		Profile: &model.AccountExportProfile{
-			ID: value.Profile.ID, Email: value.Profile.Email, Username: value.Profile.Username,
-			FirstName: value.Profile.FirstName, LastName: value.Profile.LastName,
-			BirthDate: value.Profile.BirthDate, Phone: value.Profile.Phone, AvatarFileID: value.Profile.AvatarFileID,
-			Timezone: value.Profile.Timezone, Locale: value.Profile.Locale,
-			PublicName: value.Profile.PublicName, LeaderboardVisible: value.Profile.LeaderboardVisible,
-			CreatedAt: value.Profile.CreatedAt,
+			ID:                 value.Profile.ID,
+			Email:              value.Profile.Email,
+			Username:           value.Profile.Username,
+			FirstName:          value.Profile.FirstName,
+			LastName:           value.Profile.LastName,
+			BirthDate:          value.Profile.BirthDate,
+			Phone:              value.Profile.Phone,
+			AvatarFileID:       value.Profile.AvatarFileID,
+			Timezone:           value.Profile.Timezone,
+			Locale:             value.Profile.Locale,
+			PublicName:         value.Profile.PublicName,
+			LeaderboardVisible: value.Profile.LeaderboardVisible,
+			CreatedAt:          value.Profile.CreatedAt,
 		},
 		Services: services,
 	}
@@ -153,9 +166,14 @@ func accountExportPageModel(value users.AccountExportPage) *model.AccountExportP
 	records := make([]*model.AccountExportRecord, 0, len(value.Records))
 	for _, record := range value.Records {
 		records = append(records, &model.AccountExportRecord{
-			UserID: record.UserID, ID: record.ID, Kind: record.Kind, OccurredAt: record.OccurredAt,
-			ResourceID: optionalString(record.ResourceID), Title: optionalString(record.Title),
-			Text: optionalString(record.Text), Result: optionalString(record.Result),
+			UserID:     record.UserID,
+			ID:         record.ID,
+			Kind:       record.Kind,
+			OccurredAt: record.OccurredAt,
+			ResourceID: optionalString(record.ResourceID),
+			Title:      optionalString(record.Title),
+			Text:       optionalString(record.Text),
+			Result:     optionalString(record.Result),
 		})
 	}
 
