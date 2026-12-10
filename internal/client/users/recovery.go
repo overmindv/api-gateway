@@ -40,7 +40,7 @@ func (c *Client) ResetAccountPassword(ctx context.Context, token, password strin
 	}
 	err := c.call(ctx, "ResetAccountPassword",
 		`mutation ResetAccountPassword($token: String!, $password: String!) { resetAccountPassword(token: $token, password: $password) }`,
-		map[string]any{"token": token, "password": password}, false, &data)
+		map[string]any{tokenVariable: token, passwordVariable: password}, false, &data)
 	if err != nil {
 		return false, err
 	}
@@ -55,7 +55,7 @@ func (c *Client) VerifyAccountEmail(ctx context.Context, token string) (bool, er
 	}
 	err := c.call(ctx, "VerifyAccountEmail",
 		`mutation VerifyAccountEmail($token: String!) { verifyAccountEmail(token: $token) }`,
-		map[string]any{"token": token}, false, &data)
+		map[string]any{tokenVariable: token}, false, &data)
 	if err != nil {
 		return false, err
 	}
