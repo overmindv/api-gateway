@@ -130,8 +130,8 @@ func practiceSessionCount(count *int) int {
 	return *count
 }
 
-func practiceInvalid() error     { return &recommendations.Error{Code: "INVALID_ARGUMENT"} }
-func practiceUnavailable() error { return &recommendations.Error{Code: "SERVICE_UNAVAILABLE"} }
+func practiceInvalid() error     { return &recommendations.Error{Code: codeInvalidArgument} }
+func practiceUnavailable() error { return &recommendations.Error{Code: codeServiceUnavailable} }
 
 // practiceTopics получает полный ограниченный граф: обрезать prerequisites небезопасно.
 func (r *Resolver) practiceTopics(ctx context.Context, selected []string) ([]recommendations.Topic, error) {

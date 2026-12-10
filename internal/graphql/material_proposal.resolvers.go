@@ -116,7 +116,7 @@ func resolveProposal[Req, Resp, View any](ctx context.Context, r *Resolver, req 
 	}
 	payload := view(result)
 	if payload == nil {
-		return nil, &contentclient.Error{Code: "SERVICE_UNAVAILABLE"}
+		return nil, &contentclient.Error{Code: codeServiceUnavailable}
 	}
 
 	return payload, nil

@@ -244,5 +244,5 @@ func progressModel(input tasks.Progress) *model.PracticeProgress {
 	}
 }
 
-func progressInvalid() error     { return &tasks.Error{Code: "INVALID_ARGUMENT"} }
-func progressUnavailable() error { return &tasks.Error{Code: "SERVICE_UNAVAILABLE"} }
+func progressInvalid() error     { return &tasks.Error{Code: codeInvalidArgument} }
+func progressUnavailable() error { return &tasks.Error{Code: codeServiceUnavailable} }

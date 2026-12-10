@@ -20,13 +20,13 @@ func (r *Resolver) materialService(ctx context.Context) (contentclient.Service, 
 		return nil, contentclient.Actor{}, err
 	}
 	if r.Content == nil {
-		return nil, contentclient.Actor{}, &contentclient.Error{Code: "SERVICE_UNAVAILABLE"}
+		return nil, contentclient.Actor{}, &contentclient.Error{Code: codeServiceUnavailable}
 	}
 
 	return r.Content, contentclient.Actor{UserID: auth.UserID, RequestID: middleware.RequestID(ctx)}, nil
 }
 
-func invalidMaterialInput() error { return &contentclient.Error{Code: "INVALID_ARGUMENT"} }
+func invalidMaterialInput() error { return &contentclient.Error{Code: codeInvalidArgument} }
 
 func materialID(value string) (string, error) {
 	id, err := uuid.Parse(value)
