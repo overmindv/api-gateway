@@ -20,14 +20,18 @@ func (r *mutationResolver) RestoreMaterialRevision(ctx context.Context, material
 		return nil, err
 	}
 	result, err := client.RestoreRevision(ctx, actor, &pb.RestorePublishedRevisionRequest{
-		ContentItemId: materialID, ExpectedPublishedRevisionId: expectedPublishedRevisionID, SourceRevisionId: sourceRevisionID,
+		ContentItemId:               materialID,
+		ExpectedPublishedRevisionId: expectedPublishedRevisionID,
+		SourceRevisionId:            sourceRevisionID,
 	})
 	if err != nil {
 		return nil, err
 	}
 	revision := result.GetRevision()
 	if revision.GetContentItemId() != materialID || revision.GetRestoredFromRevisionId() != sourceRevisionID {
-		return nil, &contentclient.Error{Code: codeServiceUnavailable}
+		return nil, &contentclient.Error{
+			Code: codeServiceUnavailable,
+		}
 	}
 
 	return materialRevisionModel(revision), nil
@@ -42,7 +46,9 @@ func (r *queryResolver) MaterialModeration(ctx context.Context, id string) (*mod
 	if err != nil {
 		return nil, err
 	}
-	result, err := client.GetModeration(ctx, actor, &pb.GetMaterialModerationRequest{MaterialId: id})
+	result, err := client.GetModeration(ctx, actor, &pb.GetMaterialModerationRequest{
+		MaterialId: id,
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -73,10 +79,15 @@ func (r *Resolver) materialModerator(ctx context.Context) (contentclient.Moderat
 		return nil, contentclient.Actor{}, err
 	}
 	if r.Content == nil {
-		return nil, contentclient.Actor{}, &contentclient.Error{Code: codeServiceUnavailable}
+		return nil, contentclient.Actor{}, &contentclient.Error{
+			Code: codeServiceUnavailable,
+		}
 	}
 
-	return r.Content, contentclient.Actor{UserID: auth.UserID, RequestID: middleware.RequestID(ctx)}, nil
+	return r.Content, contentclient.Actor{
+		UserID:    auth.UserID,
+		RequestID: middleware.RequestID(ctx),
+	}, nil
 }
 
 func moderationRequest(input model.SetMaterialModerationInput) (*pb.SetMaterialModerationRequest, error) {
@@ -99,18 +110,26 @@ func moderationRequest(input model.SetMaterialModerationInput) (*pb.SetMaterialM
 	}
 
 	return &pb.SetMaterialModerationRequest{
-		MaterialId: input.MaterialID, ExpectedPublishedRevisionId: input.ExpectedPublishedRevisionID, ExpectedModerationVersion: &version,
-		Action: action, Reason: input.Reason,
+		MaterialId:                  input.MaterialID,
+		ExpectedPublishedRevisionId: input.ExpectedPublishedRevisionID,
+		ExpectedModerationVersion:   &version,
+		Action:                      action,
+		Reason:                      input.Reason,
 	}, nil
 }
 
 func moderationStateModel(id string, state *pb.MaterialModerationState) (*model.MaterialModerationState, error) {
 	revisionID, err := materialID(state.GetPublishedRevisionId())
 	if err != nil || state.GetMaterialId() != id || state.GetVersion() < 0 {
-		return nil, &contentclient.Error{Code: codeServiceUnavailable}
+		return nil, &contentclient.Error{
+			Code: codeServiceUnavailable,
+		}
 	}
 
 	return &model.MaterialModerationState{
-		MaterialID: id, PublishedRevisionID: revisionID, Version: strconv.FormatInt(state.GetVersion(), 10), Hidden: state.GetHidden(),
+		MaterialID:          id,
+		PublishedRevisionID: revisionID,
+		Version:             strconv.FormatInt(state.GetVersion(), 10),
+		Hidden:              state.GetHidden(),
 	}, nil
 }

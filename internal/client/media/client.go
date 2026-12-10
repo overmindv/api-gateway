@@ -36,7 +36,10 @@ func New(baseURL, token string, timeout time.Duration, log *slog.Logger) *Client
 		http: httpClient,
 		hx: httpx.New("media", baseURL, httpClient, log, func(_ int) error {
 			return &Error{}
-		}, httpx.Header{Name: "X-Media-Service-Token", Value: token}),
+		}, httpx.Header{
+			Name:  "X-Media-Service-Token",
+			Value: token,
+		}),
 	}
 }
 
@@ -85,5 +88,8 @@ func request[T any](c *Client, ctx context.Context, method, path string, input a
 
 // hxActor приводит Actor клиента к httpx.Actor для проброса заголовков.
 func hxActor(actor Actor) httpx.Actor {
-	return httpx.Actor{UserID: actor.UserID, Roles: actor.Roles}
+	return httpx.Actor{
+		UserID: actor.UserID,
+		Roles:  actor.Roles,
+	}
 }

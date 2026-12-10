@@ -16,10 +16,12 @@ import (
 
 type recoveryStub struct {
 	userServiceStub
-	email, purpose        string
-	resetToken, resetPass string
-	verifyToken           string
-	err                   error
+	email       string
+	purpose     string
+	resetToken  string
+	resetPass   string
+	verifyToken string
+	err         error
 }
 
 func (s *recoveryStub) RequestAccountRecovery(_ context.Context, email, purpose string) (bool, error) {
@@ -44,7 +46,9 @@ func TestAccountRecoveryDoesNotRequireAuthAndKeepsPurpose(t *testing.T) {
 	t.Parallel()
 
 	svc := &recoveryStub{}
-	resolver := &mutationResolver{&Resolver{Users: svc}}
+	resolver := &mutationResolver{&Resolver{
+		Users: svc,
+	}}
 
 	purpose := model.AccountRecoveryPurposeVerify
 	ok, err := resolver.RequestAccountRecovery(context.Background(), testPrivacyEmail, &purpose)
@@ -69,12 +73,26 @@ func TestResetAccountPasswordClearsBrowserCookies(t *testing.T) {
 	t.Parallel()
 
 	svc := &recoveryStub{}
-	handler := middleware.SessionCookie(middleware.SessionConfig{Secure: true},
+	handler := middleware.SessionCookie(middleware.SessionConfig{
+		Secure: true,
+	},
 		Handler(svc, nil, nil, slog.New(slog.NewTextHandler(io.Discard, nil))))
 	request := httptest.NewRequest(http.MethodPost, "/graphql", strings.NewReader(`{"query":"mutation { resetAccountPassword(token: \"reset-token\", password: \"new-password\") }"}`))
 	request.Header.Set("Content-Type", "application/json")
-	request.AddCookie(&http.Cookie{Name: middleware.SessionCookieName, Value: "access", HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode})
-	request.AddCookie(&http.Cookie{Name: middleware.RefreshCookieName, Value: "refresh", HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode})
+	request.AddCookie(&http.Cookie{
+		Name:     middleware.SessionCookieName,
+		Value:    "access",
+		HttpOnly: true,
+		Secure:   true,
+		SameSite: http.SameSiteLaxMode,
+	})
+	request.AddCookie(&http.Cookie{
+		Name:     middleware.RefreshCookieName,
+		Value:    "refresh",
+		HttpOnly: true,
+		Secure:   true,
+		SameSite: http.SameSiteLaxMode,
+	})
 	recorder := httptest.NewRecorder()
 	handler.ServeHTTP(recorder, request)
 
@@ -98,7 +116,12 @@ func TestResetAccountPasswordClearsBrowserCookies(t *testing.T) {
 func TestRecoveryRateLimitIsPresentedWithoutSecrets(t *testing.T) {
 	t.Parallel()
 
-	svc := &recoveryStub{err: &users.Error{Code: "RATE_LIMITED", Message: "upstream detail"}}
+	svc := &recoveryStub{
+		err: &users.Error{
+			Code:    "RATE_LIMITED",
+			Message: "upstream detail",
+		},
+	}
 	handler := Handler(svc, nil, nil, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	request := httptest.NewRequest(http.MethodPost, "/graphql", strings.NewReader(`{"query":"mutation { resetAccountPassword(token: \"reset-token\", password: \"new-password\") }"}`))
 	request.Header.Set("Content-Type", "application/json")

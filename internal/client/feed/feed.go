@@ -50,7 +50,10 @@ func New(baseURL, token string, timeout time.Duration, log *slog.Logger) *Client
 		http: httpClient,
 		hx: httpx.New("feed", baseURL, httpClient, log, func(_ int) error {
 			return &Error{}
-		}, httpx.Header{Name: "X-Feed-Service-Token", Value: token}),
+		}, httpx.Header{
+			Name:  "X-Feed-Service-Token",
+			Value: token,
+		}),
 	}
 }
 

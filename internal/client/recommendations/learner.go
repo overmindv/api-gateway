@@ -121,7 +121,9 @@ func learnerCall[T any](c *Client, ctx context.Context, method, path string, inp
 
 		return zero, err
 	}
-	value, err := httpx.DoJSON[T](c.learnerHx, ctx, method, path, input, httpx.Actor{UserID: auth.UserID})
+	value, err := httpx.DoJSON[T](c.learnerHx, ctx, method, path, input, httpx.Actor{
+		UserID: auth.UserID,
+	})
 	if err != nil {
 		var zero T
 
@@ -132,9 +134,15 @@ func learnerCall[T any](c *Client, ctx context.Context, method, path string, inp
 }
 
 func learnerWrite[T any](c *Client, ctx context.Context, method, path string, input any, requestID string, expectedVersion *int64) (T, error) {
-	headers := []httpx.Header{{Name: "Idempotency-Key", Value: requestID}}
+	headers := []httpx.Header{{
+		Name:  "Idempotency-Key",
+		Value: requestID,
+	}}
 	if expectedVersion != nil {
-		headers = append(headers, httpx.Header{Name: "X-Expected-Version", Value: strconv.FormatInt(*expectedVersion, 10)})
+		headers = append(headers, httpx.Header{
+			Name:  "X-Expected-Version",
+			Value: strconv.FormatInt(*expectedVersion, 10),
+		})
 	}
 	auth, err := middleware.RequireAuth(ctx)
 	if err != nil {
@@ -142,7 +150,9 @@ func learnerWrite[T any](c *Client, ctx context.Context, method, path string, in
 
 		return zero, err
 	}
-	value, err := httpx.DoJSONWithHeaders[T](c.learnerHx, ctx, method, path, input, httpx.Actor{UserID: auth.UserID}, headers...)
+	value, err := httpx.DoJSONWithHeaders[T](c.learnerHx, ctx, method, path, input, httpx.Actor{
+		UserID: auth.UserID,
+	}, headers...)
 	if err != nil {
 		var zero T
 

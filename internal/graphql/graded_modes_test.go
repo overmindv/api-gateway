@@ -60,11 +60,16 @@ func TestGraphQLRunModeContract(t *testing.T) {
 			item.Tests[0].TestID = "hidden-1"
 			item.Tests[0].Stdout = testPrivateCanary
 			item.Execution.Stdout = testPrivateCanary
-			item.Failure = &tasks.ExecutionFailure{Code: testPrivateCanary, Message: testPrivateCanary}
+			item.Failure = &tasks.ExecutionFailure{
+				Code:    testPrivateCanary,
+				Message: testPrivateCanary,
+			}
 		}
 		w.Header().Set("Content-Type", "application/json")
 		if strings.HasSuffix(r.URL.Path, "/me/code-submissions") {
-			_ = json.NewEncoder(w).Encode(tasks.CodeSubmissionList{Items: []tasks.CodeSubmission{item}})
+			_ = json.NewEncoder(w).Encode(tasks.CodeSubmissionList{
+				Items: []tasks.CodeSubmission{item},
+			})
 		} else {
 			_ = json.NewEncoder(w).Encode(item)
 		}
@@ -125,7 +130,11 @@ func TestProjectionFailsClosed(t *testing.T) {
 			item := sampleUpstreamCodeSubmission()
 			item.RunMode = mode
 			for _, id := range []string{"hidden-1", "open-0", "open-21", "open-01", "open-+1", "open-PRIVATE_CANARY"} {
-				item.Tests = append(item.Tests, tasks.ExecutionTestResult{TestID: id, Verdict: verdictAccepted, Stdout: testPrivateCanary})
+				item.Tests = append(item.Tests, tasks.ExecutionTestResult{
+					TestID:  id,
+					Verdict: verdictAccepted,
+					Stdout:  testPrivateCanary,
+				})
 			}
 			result := codeSubmissionModel(item)
 			raw, _ := json.Marshal(result)

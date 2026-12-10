@@ -50,7 +50,9 @@ func TestRatingQueriesRespectOwnerAndPublicProjection(t *testing.T) {
 	}))
 	defer upstream.Close()
 	client := rating.New(upstream.URL, serviceToken, time.Second, slog.Default())
-	handler := HandlerWithRecommendationsAndMetrics(nil, nil, nil, nil, nil, nil, nil, slog.Default(), nil, HandlerOptions{Rating: client})
+	handler := HandlerWithRecommendationsAndMetrics(nil, nil, nil, nil, nil, nil, nil, slog.Default(), nil, HandlerOptions{
+		Rating: client,
+	})
 	public := learnerGraphQLRequest(t, handler, `{"query":"{ leaderboard(mode:LEARNING) { entries { displayName } nextCursor } }"}`, "")
 	if !strings.Contains(public, `"entries":[]`) {
 		t.Fatalf("public empty board: %s", public)

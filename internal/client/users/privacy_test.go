@@ -69,10 +69,17 @@ func TestPrivacyLifecycleKeepsSecretsOutOfURL(t *testing.T) {
 	}))
 	defer server.Close()
 
-	client := New(config.Users{GraphQLURL: server.URL, Timeout: time.Second, LoginContextSecret: "shared-secret"},
+	client := New(config.Users{
+		GraphQLURL:         server.URL,
+		Timeout:            time.Second,
+		LoginContextSecret: "shared-secret",
+	},
 		slog.New(slog.NewTextHandler(io.Discard, nil)))
 	handler := middleware.ClientIPMiddleware(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
-		requestCtx := middleware.ContextWithAuth(r.Context(), middleware.AuthInfo{UserID: "user", Token: "access-token"})
+		requestCtx := middleware.ContextWithAuth(r.Context(), middleware.AuthInfo{
+			UserID: "user",
+			Token:  "access-token",
+		})
 		start, err := client.PreparePrivacyRequest(requestCtx, "export", "current-password")
 		if err != nil || start.Receipt != testReceipt {
 			t.Errorf("prepare: %v %v", start, err)
@@ -115,7 +122,10 @@ func TestPrivacyErrorsAreSafeAndTyped(t *testing.T) {
 				_, _ = io.WriteString(w, `{"error":"internal detail"}`)
 			}))
 			defer server.Close()
-			client := New(config.Users{GraphQLURL: server.URL, Timeout: time.Second},
+			client := New(config.Users{
+				GraphQLURL: server.URL,
+				Timeout:    time.Second,
+			},
 				slog.New(slog.NewTextHandler(io.Discard, nil)))
 			_, err := client.PrivacyRequestStatus(context.Background(), privacyTestID, testReceipt)
 			var upstream *Error
@@ -132,7 +142,10 @@ func TestPrivacyErrorsAreSafeAndTyped(t *testing.T) {
 func TestPrivacyRejectsInvalidRequestID(t *testing.T) {
 	t.Parallel()
 
-	client := New(config.Users{GraphQLURL: "http://127.0.0.1:1", Timeout: time.Second},
+	client := New(config.Users{
+		GraphQLURL: "http://127.0.0.1:1",
+		Timeout:    time.Second,
+	},
 		slog.New(slog.NewTextHandler(io.Discard, nil)))
 	_, err := client.ConfirmPrivacyRequest(context.Background(), "../etc/passwd", "receipt")
 	var upstream *Error

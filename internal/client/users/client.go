@@ -168,7 +168,10 @@ func (c *Client) SetMyAvatar(ctx context.Context, fileID *string) (*User, error)
 		return nil, err
 	}
 	if data.User == nil {
-		return nil, &Error{Code: codeBadGateway, Message: "users returned an empty avatar response"}
+		return nil, &Error{
+			Code:    codeBadGateway,
+			Message: "users returned an empty avatar response",
+		}
 	}
 
 	return data.User, nil
@@ -294,7 +297,10 @@ func (c *Client) call(ctx context.Context, operation, query string, variables ma
 		c.log.InfoContext(ctx, "users graphql call", "request_id", middleware.RequestID(ctx), "operation", operation, "status", code, "duration", time.Since(started))
 	}()
 
-	body, err := json.Marshal(requestEnvelope{Query: query, Variables: variables})
+	body, err := json.Marshal(requestEnvelope{
+		Query:     query,
+		Variables: variables,
+	})
 	if err != nil {
 		code = codeInternalServerError
 
@@ -334,12 +340,18 @@ func (c *Client) call(ctx context.Context, operation, query string, variables ma
 		if errors.Is(err, context.DeadlineExceeded) || errors.Is(callCtx.Err(), context.DeadlineExceeded) {
 			code = codeDeadlineExceeded
 
-			return &Error{Code: code, Message: "users request timed out"}
+			return &Error{
+				Code:    code,
+				Message: "users request timed out",
+			}
 		}
 
 		code = codeServiceUnavailable
 
-		return &Error{Code: code, Message: usersUnavailableMessage}
+		return &Error{
+			Code:    code,
+			Message: usersUnavailableMessage,
+		}
 	}
 
 	defer func() { _ = response.Body.Close() }()
@@ -347,33 +359,48 @@ func (c *Client) call(ctx context.Context, operation, query string, variables ma
 	if err != nil {
 		code = codeBadGateway
 
-		return &Error{Code: code, Message: "cannot read users response"}
+		return &Error{
+			Code:    code,
+			Message: "cannot read users response",
+		}
 	}
 
 	if response.StatusCode < 200 || response.StatusCode >= 300 {
 		code = codeBadGateway
 
-		return &Error{Code: code, Message: fmt.Sprintf("users returned HTTP %d", response.StatusCode)}
+		return &Error{
+			Code:    code,
+			Message: fmt.Sprintf("users returned HTTP %d", response.StatusCode),
+		}
 	}
 
 	var envelope responseEnvelope
 	if err := json.Unmarshal(responseBody, &envelope); err != nil {
 		code = codeBadGateway
 
-		return &Error{Code: code, Message: "users returned invalid JSON"}
+		return &Error{
+			Code:    code,
+			Message: "users returned invalid JSON",
+		}
 	}
 
 	if len(envelope.Errors) > 0 {
 		message := envelope.Errors[0].Message
 		code = extensionCode(envelope.Errors[0].Extensions)
 
-		return &Error{Code: code, Message: message}
+		return &Error{
+			Code:    code,
+			Message: message,
+		}
 	}
 
 	if err := json.Unmarshal(envelope.Data, target); err != nil {
 		code = codeBadGateway
 
-		return &Error{Code: code, Message: "users returned invalid data"}
+		return &Error{
+			Code:    code,
+			Message: "users returned invalid data",
+		}
 	}
 
 	return nil

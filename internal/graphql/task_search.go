@@ -28,7 +28,12 @@ func (r *queryResolver) ExternalTaskSearch(ctx context.Context, query string) ([
 	}
 	result := []*model.ExternalTaskResult{}
 	for _, item := range items {
-		result = append(result, &model.ExternalTaskResult{Title: item.Title, URL: item.URL, Rating: item.Rating, Tags: item.Tags})
+		result = append(result, &model.ExternalTaskResult{
+			Title:  item.Title,
+			URL:    item.URL,
+			Rating: item.Rating,
+			Tags:   item.Tags,
+		})
 	}
 
 	return result, nil

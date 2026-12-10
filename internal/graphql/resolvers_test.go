@@ -12,15 +12,16 @@ import (
 )
 
 type userServiceStub struct {
-	register              users.RegisterInput
-	login                 users.LoginInput
-	getID                 string
-	getUsername           string
-	listSearch            string
-	listLimit, listOffset int
-	updateID              string
-	update                users.UpdateUserInput
-	deleteID              string
+	register    users.RegisterInput
+	login       users.LoginInput
+	getID       string
+	getUsername string
+	listSearch  string
+	listLimit   int
+	listOffset  int
+	updateID    string
+	update      users.UpdateUserInput
+	deleteID    string
 }
 
 func upstreamUser() *users.User {
@@ -106,18 +107,36 @@ func (s *userServiceStub) SetMyAvatar(_ context.Context, fileID *string) (*users
 }
 
 func (s *userServiceStub) GetPublicUser(_ context.Context, id string) (*users.PublicUser, error) {
-	return &users.PublicUser{ID: id, Username: testSearch, FirstName: "First", LastName: "Last", IsAdmin: false, CreatedAt: "now"}, nil
+	return &users.PublicUser{
+		ID:        id,
+		Username:  testSearch,
+		FirstName: "First",
+		LastName:  "Last",
+		IsAdmin:   false,
+		CreatedAt: "now",
+	}, nil
 }
 
 func (s *userServiceStub) ListPublicUsers(_ context.Context, search string, limit, offset int) ([]*users.PublicUser, error) {
-	return []*users.PublicUser{{ID: testUserID, Username: testSearch, FirstName: "First", LastName: "Last", IsAdmin: false, CreatedAt: "now"}}, nil
+	return []*users.PublicUser{{
+		ID:        testUserID,
+		Username:  testSearch,
+		FirstName: "First",
+		LastName:  "Last",
+		IsAdmin:   false,
+		CreatedAt: "now",
+	}}, nil
 }
 
 func TestPublicResolversMapRequests(t *testing.T) {
 	t.Parallel()
 
 	stub := &userServiceStub{}
-	resolver := &mutationResolver{Resolver: &Resolver{Users: stub}}
+	resolver := &mutationResolver{
+		Resolver: &Resolver{
+			Users: stub,
+		},
+	}
 	firstName := "First"
 
 	registered, err := resolver.Register(context.Background(), model.RegisterInput{
@@ -151,7 +170,11 @@ func TestProtectedResolversRequireJWT(t *testing.T) {
 
 	stub := &userServiceStub{}
 
-	resolver := &queryResolver{Resolver: &Resolver{Users: stub}}
+	resolver := &queryResolver{
+		Resolver: &Resolver{
+			Users: stub,
+		},
+	}
 	if _, err := resolver.GetUser(context.Background(), testUserID); !errors.Is(err, apperror.ErrUnauthenticated) {
 		t.Fatalf("expected unauthenticated, got %v", err)
 	}
@@ -165,10 +188,20 @@ func TestProtectedResolversMapRequests(t *testing.T) {
 	t.Parallel()
 
 	stub := &userServiceStub{}
-	root := &Resolver{Users: stub}
-	query, mutation := &queryResolver{Resolver: root}, &mutationResolver{Resolver: root}
+	root := &Resolver{
+		Users: stub,
+	}
+	query, mutation := &queryResolver{
+		Resolver: root,
+	}, &mutationResolver{
+		Resolver: root,
+	}
 
-	ctx := middleware.ContextWithAuth(context.Background(), middleware.AuthInfo{UserID: testUserID, Token: "jwt", Roles: []string{"admin"}})
+	ctx := middleware.ContextWithAuth(context.Background(), middleware.AuthInfo{
+		UserID: testUserID,
+		Token:  "jwt",
+		Roles:  []string{"admin"},
+	})
 	if user, err := query.GetUser(ctx, testUserID); err != nil || user.ID != testUserID {
 		t.Fatalf("GetUser() = %+v, %v", user, err)
 	}
@@ -183,7 +216,10 @@ func TestProtectedResolversMapRequests(t *testing.T) {
 	}
 
 	username, clear := "updated", true
-	if _, err := mutation.UpdateUser(ctx, testUserID, model.UpdateUserInput{Username: &username, ClearBirthDate: &clear}); err != nil {
+	if _, err := mutation.UpdateUser(ctx, testUserID, model.UpdateUserInput{
+		Username:       &username,
+		ClearBirthDate: &clear,
+	}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -201,23 +237,39 @@ func TestProtectedResolversMapRequests(t *testing.T) {
 func TestGetUserIDOR(t *testing.T) {
 	t.Parallel()
 
-	root := &Resolver{Users: &userServiceStub{}}
-	query := &queryResolver{Resolver: root}
+	root := &Resolver{
+		Users: &userServiceStub{},
+	}
+	query := &queryResolver{
+		Resolver: root,
+	}
 
 	// Владелец запрашивает свой профиль — разрешено.
-	ownerCtx := middleware.ContextWithAuth(context.Background(), middleware.AuthInfo{UserID: testUserID, Token: "jwt", Roles: []string{testSearch}})
+	ownerCtx := middleware.ContextWithAuth(context.Background(), middleware.AuthInfo{
+		UserID: testUserID,
+		Token:  "jwt",
+		Roles:  []string{testSearch},
+	})
 	if _, err := query.GetUser(ownerCtx, testUserID); err != nil {
 		t.Fatalf("owner GetUser() unexpected error: %v", err)
 	}
 
 	// Админ запрашивает чужой профиль — разрешено.
-	adminCtx := middleware.ContextWithAuth(context.Background(), middleware.AuthInfo{UserID: "admin-id", Token: "jwt", Roles: []string{"admin"}})
+	adminCtx := middleware.ContextWithAuth(context.Background(), middleware.AuthInfo{
+		UserID: "admin-id",
+		Token:  "jwt",
+		Roles:  []string{"admin"},
+	})
 	if _, err := query.GetUser(adminCtx, testUserID); err != nil {
 		t.Fatalf("admin GetUser() unexpected error: %v", err)
 	}
 
 	// Обычный пользователь запрашивает чужой профиль — запрещено (IDOR).
-	attackerCtx := middleware.ContextWithAuth(context.Background(), middleware.AuthInfo{UserID: "attacker-id", Token: "jwt", Roles: []string{testSearch}})
+	attackerCtx := middleware.ContextWithAuth(context.Background(), middleware.AuthInfo{
+		UserID: "attacker-id",
+		Token:  "jwt",
+		Roles:  []string{testSearch},
+	})
 	if _, err := query.GetUser(attackerCtx, testUserID); !errors.Is(err, apperror.ErrPermissionDenied) {
 		t.Fatalf("expected ErrPermissionDenied for foreign user, got %v", err)
 	}

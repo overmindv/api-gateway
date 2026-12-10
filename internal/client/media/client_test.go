@@ -26,7 +26,10 @@ func TestClientForwardsTrustedHeaders(t *testing.T) {
 	}))
 	defer server.Close()
 	client := New(server.URL, "service-token", time.Second, slog.New(slog.NewTextHandler(io.Discard, nil)))
-	result, err := client.CreateUpload(context.Background(), CreateUploadInput{}, Actor{UserID: "user-id", Roles: []string{"admin"}})
+	result, err := client.CreateUpload(context.Background(), CreateUploadInput{}, Actor{
+		UserID: "user-id",
+		Roles:  []string{"admin"},
+	})
 	if err != nil {
 		t.Fatalf("вызвать Media: %v", err)
 	}

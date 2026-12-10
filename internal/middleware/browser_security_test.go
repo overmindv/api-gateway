@@ -14,9 +14,10 @@ func TestBrowserSecurityOrigins(t *testing.T) {
 
 	for _, contentType := range []string{"application/json", "multipart/form-data; boundary=test"} {
 		for _, tc := range []struct {
-			name, origin string
-			cookie       bool
-			allowed      bool
+			name    string
+			origin  string
+			cookie  bool
+			allowed bool
 		}{
 			{"same origin", "https://learn.example", true, true},
 			{"foreign origin", "https://attacker.example", true, false},
@@ -29,12 +30,20 @@ func TestBrowserSecurityOrigins(t *testing.T) {
 				t.Parallel()
 
 				called := false
-				h := BrowserSecurity(BrowserSecurityConfig{AllowedOrigins: []string{"https://learn.example"}}, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { called = true; w.WriteHeader(204) }))
+				h := BrowserSecurity(BrowserSecurityConfig{
+					AllowedOrigins: []string{"https://learn.example"},
+				}, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { called = true; w.WriteHeader(204) }))
 				r := httptest.NewRequest("POST", "/graphql", strings.NewReader("test"))
 				r.Header.Set("Content-Type", contentType)
 				r.Header.Set("Origin", tc.origin)
 				if tc.cookie {
-					r.AddCookie(&http.Cookie{Name: SessionCookieName, Value: "token", HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode})
+					r.AddCookie(&http.Cookie{
+						Name:     SessionCookieName,
+						Value:    "token",
+						HttpOnly: true,
+						Secure:   true,
+						SameSite: http.SameSiteLaxMode,
+					})
 				}
 				w := httptest.NewRecorder()
 				h.ServeHTTP(w, r)
@@ -53,8 +62,11 @@ func TestBrowserSecurityHTTPS(t *testing.T) {
 	t.Parallel()
 
 	for _, tc := range []struct {
-		name, peer, forwarded string
-		tls, allowed          bool
+		name      string
+		peer      string
+		forwarded string
+		tls       bool
+		allowed   bool
 	}{
 		{"tls", "192.0.2.1:10", "", true, true},
 		{"plaintext", "192.0.2.1:10", "", false, false},
@@ -66,7 +78,10 @@ func TestBrowserSecurityHTTPS(t *testing.T) {
 			t.Parallel()
 
 			called := false
-			h := BrowserSecurity(BrowserSecurityConfig{Production: true, TrustedProxies: []netip.Prefix{netip.MustParsePrefix("10.0.0.0/24")}}, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { called = true; w.WriteHeader(204) }))
+			h := BrowserSecurity(BrowserSecurityConfig{
+				Production:     true,
+				TrustedProxies: []netip.Prefix{netip.MustParsePrefix("10.0.0.0/24")},
+			}, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { called = true; w.WriteHeader(204) }))
 			r := httptest.NewRequest("POST", "/graphql", nil)
 			r.RemoteAddr = tc.peer
 			r.Header.Set("X-Forwarded-Proto", tc.forwarded)

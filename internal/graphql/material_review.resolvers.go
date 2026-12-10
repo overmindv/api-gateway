@@ -26,7 +26,11 @@ func (r *queryResolver) MaterialReviewThreads(ctx context.Context, proposalID st
 	if err == nil {
 		err = reviewMaterialIDs(&proposalID)
 	}
-	req := &pb.ListReviewThreadsRequest{ProposalId: proposalID, PageSize: size, AfterId: cursor}
+	req := &pb.ListReviewThreadsRequest{
+		ProposalId: proposalID,
+		PageSize:   size,
+		AfterId:    cursor,
+	}
 
 	return resolveProposal(ctx, r.Resolver, req, err, contentclient.ProposalService.ReviewThreads, reviewThreadPageModel)
 }
@@ -40,7 +44,12 @@ func (r *queryResolver) MaterialReviewReplies(ctx context.Context, proposalID st
 	if err == nil {
 		err = reviewMaterialIDs(&proposalID)
 	}
-	req := &pb.ListReviewRepliesRequest{ProposalId: proposalID, ThreadId: thread, PageSize: size, AfterId: cursor}
+	req := &pb.ListReviewRepliesRequest{
+		ProposalId: proposalID,
+		ThreadId:   thread,
+		PageSize:   size,
+		AfterId:    cursor,
+	}
 
 	return resolveProposal(ctx, r.Resolver, req, err, contentclient.ProposalService.ReviewReplies, reviewReplyPageModel)
 }
@@ -48,7 +57,10 @@ func (r *queryResolver) MaterialReviewReplies(ctx context.Context, proposalID st
 func (r *mutationResolver) RebaseMaterialChange(ctx context.Context, input model.RebaseMaterialChangeInput) (*model.MaterialChangeProposal, error) {
 	id, head, err := proposalWriteInput(input.ProposalID, input.ExpectedHeadID, input.Source, input.Message)
 	req := &pb.RebaseChangeProposalRequest{
-		ProposalId: id, ExpectedHeadId: head, Source: input.Source, Message: input.Message,
+		ProposalId:     id,
+		ExpectedHeadId: head,
+		Source:         input.Source,
+		Message:        input.Message,
 	}
 	if err == nil {
 		req.BaseRevisionId, err = materialID(input.BaseRevisionID)
@@ -65,7 +77,10 @@ func (r *mutationResolver) RebaseMaterialChange(ctx context.Context, input model
 
 func (r *mutationResolver) MergeMaterialChange(ctx context.Context, proposalID string, expectedHeadID string) (*model.MaterialMergeResult, error) {
 	err := reviewMaterialIDs(&proposalID, &expectedHeadID)
-	req := &pb.MergeChangeProposalRequest{ProposalId: proposalID, ExpectedHeadId: expectedHeadID}
+	req := &pb.MergeChangeProposalRequest{
+		ProposalId:     proposalID,
+		ExpectedHeadId: expectedHeadID,
+	}
 
 	return resolveProposal(ctx, r.Resolver, req, err, contentclient.ProposalService.MergeProposal,
 		func(resp *pb.MergeChangeProposalResponse) *model.MaterialMergeResult {
@@ -73,7 +88,10 @@ func (r *mutationResolver) MergeMaterialChange(ctx context.Context, proposalID s
 				return nil
 			}
 
-			return &model.MaterialMergeResult{MaterialID: resp.GetContentItemId(), PublishedRevisionID: resp.GetPublishedRevisionId()}
+			return &model.MaterialMergeResult{
+				MaterialID:          resp.GetContentItemId(),
+				PublishedRevisionID: resp.GetPublishedRevisionId(),
+			}
 		})
 }
 
@@ -83,7 +101,10 @@ func (r *mutationResolver) SubmitMaterialReview(ctx context.Context, input model
 		err = invalidMaterialInput()
 	}
 	req := &pb.SubmitReviewDecisionRequest{
-		ProposalId: input.ProposalID, RevisionId: input.RevisionID, Decision: string(input.Decision), Reason: input.Reason,
+		ProposalId: input.ProposalID,
+		RevisionId: input.RevisionID,
+		Decision:   string(input.Decision),
+		Reason:     input.Reason,
 	}
 
 	return resolveProposal(ctx, r.Resolver, req, err, contentclient.ProposalService.SubmitReview,
@@ -97,8 +118,11 @@ func (r *mutationResolver) CreateMaterialReviewThread(ctx context.Context, input
 	if err == nil && len(input.Body) > 4096 {
 		err = invalidMaterialInput()
 	}
-	req := &pb.CreateReviewThreadRequest{ProposalId: input.ProposalID, RevisionId: input.RevisionID,
-		Body: input.Body}
+	req := &pb.CreateReviewThreadRequest{
+		ProposalId: input.ProposalID,
+		RevisionId: input.RevisionID,
+		Body:       input.Body,
+	}
 	if line := input.LineNumber; line >= 0 && line <= math.MaxInt32 {
 		req.LineNumber = int32(line)
 	} else if err == nil {
@@ -119,7 +143,11 @@ func (r *mutationResolver) ReplyToMaterialReviewThread(ctx context.Context, prop
 	if err == nil && len(body) > 4096 {
 		err = invalidMaterialInput()
 	}
-	req := &pb.ReplyToReviewThreadRequest{ProposalId: proposalID, ThreadId: thread, Body: body}
+	req := &pb.ReplyToReviewThreadRequest{
+		ProposalId: proposalID,
+		ThreadId:   thread,
+		Body:       body,
+	}
 
 	return resolveProposal(ctx, r.Resolver, req, err, contentclient.ProposalService.ReplyToThread,
 		func(resp *pb.ReplyToReviewThreadResponse) *model.MaterialReviewReply {
@@ -132,7 +160,11 @@ func (r *mutationResolver) SetMaterialReviewThreadResolved(ctx context.Context, 
 	if err == nil {
 		err = reviewMaterialIDs(&proposalID)
 	}
-	req := &pb.SetReviewThreadResolvedRequest{ProposalId: proposalID, ThreadId: thread, Resolved: resolved}
+	req := &pb.SetReviewThreadResolvedRequest{
+		ProposalId: proposalID,
+		ThreadId:   thread,
+		Resolved:   resolved,
+	}
 
 	return resolveProposal(ctx, r.Resolver, req, err, contentclient.ProposalService.SetThreadResolved,
 		func(resp *pb.SetReviewThreadResolvedResponse) *model.MaterialReviewThread {

@@ -13,7 +13,9 @@ import (
 func TestSessionCookieSetsHttpOnlyCookie(t *testing.T) {
 	t.Parallel()
 
-	handler := SessionCookie(SessionConfig{Secure: true}, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	handler := SessionCookie(SessionConfig{
+		Secure: true,
+	}, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		SetSessionToken(r.Context(), "jwt-value", time.Hour)
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`{"ok":true}`))
@@ -46,13 +48,21 @@ func TestSessionCookieSetsHttpOnlyCookie(t *testing.T) {
 func TestSessionCookieClearsExistingCookie(t *testing.T) {
 	t.Parallel()
 
-	handler := SessionCookie(SessionConfig{Secure: true}, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	handler := SessionCookie(SessionConfig{
+		Secure: true,
+	}, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ClearSessionToken(r.Context())
 		_, _ = w.Write([]byte(`{"ok":true}`))
 	}))
 
 	request := httptest.NewRequest(http.MethodPost, "/graphql", nil)
-	request.AddCookie(&http.Cookie{Name: SessionCookieName, Value: "previous", HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode})
+	request.AddCookie(&http.Cookie{
+		Name:     SessionCookieName,
+		Value:    "previous",
+		HttpOnly: true,
+		Secure:   true,
+		SameSite: http.SameSiteLaxMode,
+	})
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, request)
 
@@ -86,7 +96,13 @@ func TestJWTMiddlewareReadsTokenFromCookie(t *testing.T) {
 	}))
 
 	request := httptest.NewRequest(http.MethodPost, "/graphql", nil)
-	request.AddCookie(&http.Cookie{Name: SessionCookieName, Value: value, HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode})
+	request.AddCookie(&http.Cookie{
+		Name:     SessionCookieName,
+		Value:    value,
+		HttpOnly: true,
+		Secure:   true,
+		SameSite: http.SameSiteLaxMode,
+	})
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, request)
 
@@ -119,7 +135,11 @@ func signTestToken(t *testing.T, secret, issuer, subject string, issuedAt, expir
 
 func TestRefreshCookieAndOrigin(t *testing.T) {
 	t.Parallel()
-	handler := BrowserSecurity(BrowserSecurityConfig{AllowedOrigins: []string{"https://app.example"}}, SessionCookie(SessionConfig{Secure: true}, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	handler := BrowserSecurity(BrowserSecurityConfig{
+		AllowedOrigins: []string{"https://app.example"},
+	}, SessionCookie(SessionConfig{
+		Secure: true,
+	}, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if RefreshToken(r.Context()) != "old" {
 			t.Error("missing refresh context")
 		}
@@ -127,7 +147,13 @@ func TestRefreshCookieAndOrigin(t *testing.T) {
 		w.WriteHeader(http.StatusNoContent)
 	})))
 	request := httptest.NewRequest(http.MethodPost, "/graphql", nil)
-	request.AddCookie(&http.Cookie{Name: RefreshCookieName, Value: "old", HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode})
+	request.AddCookie(&http.Cookie{
+		Name:     RefreshCookieName,
+		Value:    "old",
+		HttpOnly: true,
+		Secure:   true,
+		SameSite: http.SameSiteLaxMode,
+	})
 	rejected := httptest.NewRecorder()
 	handler.ServeHTTP(rejected, request)
 	if rejected.Code != http.StatusForbidden {

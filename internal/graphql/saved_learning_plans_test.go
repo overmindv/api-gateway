@@ -37,7 +37,27 @@ func (s *savedFake) WriteSaved(_ context.Context, _, op, actor string, in recomm
 func savedFixture(t *testing.T) (*queryResolver, *savedFake, *practiceFixture) {
 	f := &practiceFixture{}
 	r := f.resolver(t)
-	s := &savedFake{Service: r.Recommendations, plan: recommendations.SavedPlan{ID: practiceTopic, IsOwner: true, Revision: 2, Document: recommendations.SavedDocument{Goal: testGoal, Minutes: 60, SessionCount: 3, Materials: []recommendations.SavedMaterial{{ID: pythonLanguage, Status: "DONE"}}, Tasks: []recommendations.SavedTask{{ID: practiceTask, VersionID: practiceVersion}}}}}
+	s := &savedFake{
+		Service: r.Recommendations,
+		plan: recommendations.SavedPlan{
+			ID:       practiceTopic,
+			IsOwner:  true,
+			Revision: 2,
+			Document: recommendations.SavedDocument{
+				Goal:         testGoal,
+				Minutes:      60,
+				SessionCount: 3,
+				Materials: []recommendations.SavedMaterial{{
+					ID:     pythonLanguage,
+					Status: "DONE",
+				}},
+				Tasks: []recommendations.SavedTask{{
+					ID:        practiceTask,
+					VersionID: practiceVersion,
+				}},
+			},
+		},
+	}
 	r.Recommendations = s
 
 	return r, s, f

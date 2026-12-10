@@ -59,7 +59,11 @@ func SessionCookie(cfg SessionConfig, next http.Handler) http.Handler {
 		if cookie, err := r.Cookie(RefreshCookieName); err == nil {
 			state.incomingRefresh = cookie.Value
 		}
-		sw := &sessionResponseWriter{ResponseWriter: w, state: state, secure: cfg.Secure}
+		sw := &sessionResponseWriter{
+			ResponseWriter: w,
+			state:          state,
+			secure:         cfg.Secure,
+		}
 		next.ServeHTTP(sw, r.WithContext(context.WithValue(r.Context(), sessionKey{}, state)))
 
 		if !sw.committed {
@@ -96,16 +100,25 @@ func (w *sessionResponseWriter) commitHeaders() {
 	case w.state.clear:
 		// #nosec G124 -- используется тот же обязательный в production флаг Secure, что при выдаче.
 		cookie = &http.Cookie{
-			Name: SessionCookieName, Value: "", Path: "/",
-			HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: w.secure,
-			MaxAge: -1, Expires: time.Unix(1, 0),
+			Name:     SessionCookieName,
+			Value:    "",
+			Path:     "/",
+			HttpOnly: true,
+			SameSite: http.SameSiteLaxMode,
+			Secure:   w.secure,
+			MaxAge:   -1,
+			Expires:  time.Unix(1, 0),
 		}
 	case w.state.token != "":
 		// #nosec G124 -- production-конфигурация требует Secure.
 		cookie = &http.Cookie{
-			Name: SessionCookieName, Value: w.state.token, Path: "/",
-			HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: w.secure,
-			MaxAge: int(w.state.maxAge.Seconds()),
+			Name:     SessionCookieName,
+			Value:    w.state.token,
+			Path:     "/",
+			HttpOnly: true,
+			SameSite: http.SameSiteLaxMode,
+			Secure:   w.secure,
+			MaxAge:   int(w.state.maxAge.Seconds()),
 		}
 	}
 	if cookie != nil {
@@ -114,7 +127,15 @@ func (w *sessionResponseWriter) commitHeaders() {
 
 	if w.state.refreshClear || w.state.refreshToken != "" {
 		// #nosec G124 -- production-конфигурация требует Secure.
-		cookie := &http.Cookie{Name: RefreshCookieName, Value: w.state.refreshToken, Path: "/", HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: w.secure, MaxAge: int(w.state.refreshMaxAge.Seconds())}
+		cookie := &http.Cookie{
+			Name:     RefreshCookieName,
+			Value:    w.state.refreshToken,
+			Path:     "/",
+			HttpOnly: true,
+			SameSite: http.SameSiteLaxMode,
+			Secure:   w.secure,
+			MaxAge:   int(w.state.refreshMaxAge.Seconds()),
+		}
 		if w.state.refreshClear {
 			cookie.Value = ""
 			cookie.MaxAge = -1

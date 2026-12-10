@@ -34,13 +34,19 @@ func TestClientStartsJobWithTrustedContext(t *testing.T) {
 			t.Fatalf("unexpected input: %+v", input)
 		}
 
-		return jsonResponse(t, http.StatusAccepted, Job{ID: "job-id", Status: "queued"}), nil
+		return jsonResponse(t, http.StatusAccepted, Job{
+			ID:     "job-id",
+			Status: "queued",
+		}), nil
 	})
 
 	job, err := client.StartJob(context.Background(), CreateJobInput{
 		IdempotencyKey: "job-key",
 		WebsiteURLs:    []string{"https://leetcode.com/problems/two-sum"},
-	}, Actor{UserID: "admin-id", Roles: []string{"admin"}})
+	}, Actor{
+		UserID: "admin-id",
+		Roles:  []string{"admin"},
+	})
 	if err != nil {
 		t.Fatal(err)
 	}

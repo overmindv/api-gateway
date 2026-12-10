@@ -25,10 +25,17 @@ func (r *queryResolver) Leaderboard(ctx context.Context, mode model.RatingMode, 
 	}
 	entries := make([]*model.RatingLeaderboardEntry, 0, len(page.Entries))
 	for _, score := range page.Entries {
-		entries = append(entries, &model.RatingLeaderboardEntry{UserID: score.UserID, DisplayName: score.DisplayName, Points: score.Points})
+		entries = append(entries, &model.RatingLeaderboardEntry{
+			UserID:      score.UserID,
+			DisplayName: score.DisplayName,
+			Points:      score.Points,
+		})
 	}
 
-	return &model.RatingLeaderboardPage{Entries: entries, NextCursor: page.NextCursor}, nil
+	return &model.RatingLeaderboardPage{
+		Entries:    entries,
+		NextCursor: page.NextCursor,
+	}, nil
 }
 
 func (r *queryResolver) MyRating(ctx context.Context) (*model.MyRating, error) {
@@ -44,7 +51,11 @@ func (r *queryResolver) MyRating(ctx context.Context) (*model.MyRating, error) {
 		return nil, ratingReadError(err)
 	}
 
-	return &model.MyRating{Total: balance.Total, Learning: balance.Learning, Contribution: balance.Contribution}, nil
+	return &model.MyRating{
+		Total:        balance.Total,
+		Learning:     balance.Learning,
+		Contribution: balance.Contribution,
+	}, nil
 }
 
 func (r *queryResolver) ScoreHistory(ctx context.Context, limit int, cursor *string) (*model.ScoreHistoryPage, error) {
@@ -69,10 +80,19 @@ func (r *queryResolver) ScoreHistory(ctx context.Context, limit int, cursor *str
 		if track != model.RatingModeLearning && track != model.RatingModeContribution {
 			return nil, rating.ErrUnavailable
 		}
-		entries = append(entries, &model.ScoreHistoryEntry{ID: entry.ID, Track: track, Reason: entry.Reason, Points: entry.Points, OccurredAt: entry.OccurredAt.Format(time.RFC3339Nano)})
+		entries = append(entries, &model.ScoreHistoryEntry{
+			ID:         entry.ID,
+			Track:      track,
+			Reason:     entry.Reason,
+			Points:     entry.Points,
+			OccurredAt: entry.OccurredAt.Format(time.RFC3339Nano),
+		})
 	}
 
-	return &model.ScoreHistoryPage{Entries: entries, NextCursor: page.NextCursor}, nil
+	return &model.ScoreHistoryPage{
+		Entries:    entries,
+		NextCursor: page.NextCursor,
+	}, nil
 }
 
 func ratingPage(limit int, cursor *string) (string, error) {

@@ -19,8 +19,13 @@ import (
 func (r *mutationResolver) Register(ctx context.Context, input model.RegisterInput) (*model.AuthPayload, error) {
 	response, err := r.Users.Register(ctx, users.RegisterInput{
 		RefreshSession: boolValue(input.RefreshSession),
-		Email:          input.Email, Password: input.Password, Username: input.Username,
-		FirstName: stringValue(input.FirstName), LastName: stringValue(input.LastName), BirthDate: input.BirthDate, Phone: stringValue(input.Phone),
+		Email:          input.Email,
+		Password:       input.Password,
+		Username:       input.Username,
+		FirstName:      stringValue(input.FirstName),
+		LastName:       stringValue(input.LastName),
+		BirthDate:      input.BirthDate,
+		Phone:          stringValue(input.Phone),
 	})
 	if err != nil {
 		return nil, err
@@ -36,7 +41,11 @@ func (r *mutationResolver) Register(ctx context.Context, input model.RegisterInp
 
 // Login is the resolver for the login field.
 func (r *mutationResolver) Login(ctx context.Context, input model.LoginInput) (*model.AuthPayload, error) {
-	response, err := r.Users.Login(ctx, users.LoginInput{Email: input.Email, Password: input.Password, RefreshSession: boolValue(input.RefreshSession)})
+	response, err := r.Users.Login(ctx, users.LoginInput{
+		Email:          input.Email,
+		Password:       input.Password,
+		RefreshSession: boolValue(input.RefreshSession),
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -75,8 +84,12 @@ func (r *mutationResolver) UpdateUser(ctx context.Context, id string, input mode
 		return nil, err
 	}
 	response, err := r.Users.UpdateUser(ctx, id, users.UpdateUserInput{
-		Username: input.Username, FirstName: input.FirstName, LastName: input.LastName,
-		BirthDate: input.BirthDate, ClearBirthDate: boolValue(input.ClearBirthDate), Phone: input.Phone,
+		Username:       input.Username,
+		FirstName:      input.FirstName,
+		LastName:       input.LastName,
+		BirthDate:      input.BirthDate,
+		ClearBirthDate: boolValue(input.ClearBirthDate),
+		Phone:          input.Phone,
 	})
 	if err != nil {
 		return nil, err
@@ -141,7 +154,15 @@ func (r *mutationResolver) CreateUniversity(ctx context.Context, input model.Cre
 	if err != nil {
 		return nil, err
 	}
-	result, err := r.Catalog.CreateUniversity(ctx, entities.University{Name: input.Name, ShortName: stringValue(input.ShortName), City: stringValue(input.City), Country: stringValue(input.Country), WebsiteURL: stringValue(input.WebsiteURL), LogoFileID: input.LogoFileID, Status: statusValue(input.Status)}, actor)
+	result, err := r.Catalog.CreateUniversity(ctx, entities.University{
+		Name:       input.Name,
+		ShortName:  stringValue(input.ShortName),
+		City:       stringValue(input.City),
+		Country:    stringValue(input.Country),
+		WebsiteURL: stringValue(input.WebsiteURL),
+		LogoFileID: input.LogoFileID,
+		Status:     statusValue(input.Status),
+	}, actor)
 	if err != nil {
 		return nil, err
 	}
@@ -155,7 +176,14 @@ func (r *mutationResolver) UpdateUniversity(ctx context.Context, id string, inpu
 	if err != nil {
 		return nil, err
 	}
-	result, err := r.Catalog.UpdateUniversity(ctx, id, entities.University{Name: input.Name, ShortName: stringValue(input.ShortName), City: stringValue(input.City), Country: stringValue(input.Country), WebsiteURL: stringValue(input.WebsiteURL), LogoFileID: input.LogoFileID}, actor)
+	result, err := r.Catalog.UpdateUniversity(ctx, id, entities.University{
+		Name:       input.Name,
+		ShortName:  stringValue(input.ShortName),
+		City:       stringValue(input.City),
+		Country:    stringValue(input.Country),
+		WebsiteURL: stringValue(input.WebsiteURL),
+		LogoFileID: input.LogoFileID,
+	}, actor)
 	if err != nil {
 		return nil, err
 	}
@@ -194,7 +222,15 @@ func (r *mutationResolver) CreateProgram(ctx context.Context, input model.Create
 	if err != nil {
 		return nil, err
 	}
-	result, err := r.Catalog.CreateProgram(ctx, entities.Program{UniversityID: input.UniversityID, Name: input.Name, ShortName: stringValue(input.ShortName), Faculty: stringValue(input.Faculty), DegreeLevel: degreeValue(input.DegreeLevel), StartYear: input.StartYear, Status: statusValue(input.Status)}, actor)
+	result, err := r.Catalog.CreateProgram(ctx, entities.Program{
+		UniversityID: input.UniversityID,
+		Name:         input.Name,
+		ShortName:    stringValue(input.ShortName),
+		Faculty:      stringValue(input.Faculty),
+		DegreeLevel:  degreeValue(input.DegreeLevel),
+		StartYear:    input.StartYear,
+		Status:       statusValue(input.Status),
+	}, actor)
 	if err != nil {
 		return nil, err
 	}
@@ -213,7 +249,15 @@ func (r *mutationResolver) UpdateProgram(ctx context.Context, id string, input m
 	if clear {
 		universityID = nil
 	}
-	result, err := r.Catalog.UpdateProgram(ctx, id, entities.Program{UniversityID: universityID, KeepUniversityID: !clear && universityID == nil, Name: input.Name, ShortName: stringValue(input.ShortName), Faculty: stringValue(input.Faculty), DegreeLevel: degreeValue(input.DegreeLevel), StartYear: input.StartYear}, actor)
+	result, err := r.Catalog.UpdateProgram(ctx, id, entities.Program{
+		UniversityID:     universityID,
+		KeepUniversityID: !clear && universityID == nil,
+		Name:             input.Name,
+		ShortName:        stringValue(input.ShortName),
+		Faculty:          stringValue(input.Faculty),
+		DegreeLevel:      degreeValue(input.DegreeLevel),
+		StartYear:        input.StartYear,
+	}, actor)
 	if err != nil {
 		return nil, err
 	}
@@ -252,7 +296,15 @@ func (r *mutationResolver) CreateCourse(ctx context.Context, input model.CreateC
 	if err != nil {
 		return nil, err
 	}
-	result, err := r.Catalog.CreateCourse(ctx, entities.Course{ProgramID: input.ProgramID, Name: input.Name, Slug: stringValue(input.Slug), Description: stringValue(input.Description), Semester: input.Semester, YearNumber: input.YearNumber, Status: statusValue(input.Status)}, actor)
+	result, err := r.Catalog.CreateCourse(ctx, entities.Course{
+		ProgramID:   input.ProgramID,
+		Name:        input.Name,
+		Slug:        stringValue(input.Slug),
+		Description: stringValue(input.Description),
+		Semester:    input.Semester,
+		YearNumber:  input.YearNumber,
+		Status:      statusValue(input.Status),
+	}, actor)
 	if err != nil {
 		return nil, err
 	}
@@ -271,7 +323,15 @@ func (r *mutationResolver) UpdateCourse(ctx context.Context, id string, input mo
 	if clear {
 		programID = nil
 	}
-	result, err := r.Catalog.UpdateCourse(ctx, id, entities.Course{ProgramID: programID, KeepProgramID: !clear && programID == nil, Name: input.Name, Slug: stringValue(input.Slug), Description: stringValue(input.Description), Semester: input.Semester, YearNumber: input.YearNumber}, actor)
+	result, err := r.Catalog.UpdateCourse(ctx, id, entities.Course{
+		ProgramID:     programID,
+		KeepProgramID: !clear && programID == nil,
+		Name:          input.Name,
+		Slug:          stringValue(input.Slug),
+		Description:   stringValue(input.Description),
+		Semester:      input.Semester,
+		YearNumber:    input.YearNumber,
+	}, actor)
 	if err != nil {
 		return nil, err
 	}
@@ -311,9 +371,14 @@ func (r *mutationResolver) CreateTopic(ctx context.Context, input model.CreateTo
 		return nil, err
 	}
 	result, err := r.Catalog.CreateTopic(ctx, entities.Topic{
-		CourseID: input.CourseID, ParentTopicID: input.ParentTopicID, Title: input.Title, Slug: stringValue(input.Slug),
-		Description: stringValue(input.Description), OrderIndex: intValue(input.OrderIndex, 0),
-		Difficulty: difficultyValue(input.Difficulty), Status: statusValue(input.Status),
+		CourseID:         input.CourseID,
+		ParentTopicID:    input.ParentTopicID,
+		Title:            input.Title,
+		Slug:             stringValue(input.Slug),
+		Description:      stringValue(input.Description),
+		OrderIndex:       intValue(input.OrderIndex, 0),
+		Difficulty:       difficultyValue(input.Difficulty),
+		Status:           statusValue(input.Status),
 		LearningMetadata: topicLearningInput(input.LearningMetadata),
 	}, actor)
 	if err != nil {
@@ -338,11 +403,16 @@ func (r *mutationResolver) UpdateTopic(ctx context.Context, id string, input mod
 		parentID = nil
 	}
 	result, err := r.Catalog.UpdateTopic(ctx, id, entities.Topic{
-		CourseID: courseID, KeepCourseID: !clearCourse && courseID == nil,
-		ParentTopicID: parentID, KeepParentTopicID: !clearParent && parentID == nil,
-		Title: input.Title, Slug: stringValue(input.Slug),
-		Description: stringValue(input.Description), OrderIndex: intValue(input.OrderIndex, 0),
-		Difficulty: difficultyValue(input.Difficulty), LearningMetadata: topicLearningInput(input.LearningMetadata),
+		CourseID:          courseID,
+		KeepCourseID:      !clearCourse && courseID == nil,
+		ParentTopicID:     parentID,
+		KeepParentTopicID: !clearParent && parentID == nil,
+		Title:             input.Title,
+		Slug:              stringValue(input.Slug),
+		Description:       stringValue(input.Description),
+		OrderIndex:        intValue(input.OrderIndex, 0),
+		Difficulty:        difficultyValue(input.Difficulty),
+		LearningMetadata:  topicLearningInput(input.LearningMetadata),
 	}, actor)
 	if err != nil {
 		return nil, err
@@ -685,12 +755,19 @@ func (r *queryResolver) TopicPrerequisites(ctx context.Context, topicID string) 
 
 // ValidateCatalogBinding is the resolver for the validateCatalogBinding field.
 func (r *queryResolver) ValidateCatalogBinding(ctx context.Context, input model.CatalogBindingInput) (*model.CatalogValidationResult, error) {
-	result, err := r.Catalog.ValidateBinding(ctx, entities.Binding{UniversityID: input.UniversityID, ProgramID: input.ProgramID, CourseID: input.CourseID, TopicID: input.TopicID})
+	result, err := r.Catalog.ValidateBinding(ctx, entities.Binding{
+		UniversityID: input.UniversityID,
+		ProgramID:    input.ProgramID,
+		CourseID:     input.CourseID,
+		TopicID:      input.TopicID,
+	})
 	if err != nil {
 		return nil, err
 	}
 
-	return &model.CatalogValidationResult{Valid: result.Valid}, nil
+	return &model.CatalogValidationResult{
+		Valid: result.Valid,
+	}, nil
 }
 
 // ItTasks is the resolver for the itTasks field.
@@ -826,8 +903,12 @@ func (r *Resolver) Mutation() generated.MutationResolver { return &mutationResol
 // Query returns generated.QueryResolver implementation.
 func (r *Resolver) Query() generated.QueryResolver { return &queryResolver{r} }
 
-type mutationResolver struct{ *Resolver }
-type queryResolver struct{ *Resolver }
+type mutationResolver struct {
+	*Resolver
+}
+type queryResolver struct {
+	*Resolver
+}
 
 // RefreshSession обновляет браузерные credentials без выдачи secrets.
 func (r *mutationResolver) RefreshSession(ctx context.Context) (*string, error) {

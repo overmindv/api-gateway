@@ -69,10 +69,16 @@ func NewWithServices(cfg config.HTTP, users users.UserService, catalog entities.
 	registerHealth(mux, usersHealth, tasks)
 
 	handler := middleware.ClientIPMiddleware(mux)
-	handler = middleware.SessionCookie(middleware.SessionConfig{Secure: sessionSecure}, handler)
+	handler = middleware.SessionCookie(middleware.SessionConfig{
+		Secure: sessionSecure,
+	}, handler)
 	handler = middleware.JWT(authenticator, handler)
 	handler = middleware.CORS(cfg.CORSOrigins, handler)
-	handler = middleware.BrowserSecurity(middleware.BrowserSecurityConfig{AllowedOrigins: cfg.CORSOrigins, Production: cfg.Production, TrustedProxies: cfg.TrustedProxies}, handler)
+	handler = middleware.BrowserSecurity(middleware.BrowserSecurityConfig{
+		AllowedOrigins: cfg.CORSOrigins,
+		Production:     cfg.Production,
+		TrustedProxies: cfg.TrustedProxies,
+	}, handler)
 	handler = middleware.Logging(requestLog, handler, "/health", "/healthz", "/ready", "/metrics")
 	handler = traceGraphQL(handler)
 	handler = middleware.RequestIDMiddleware(handler)

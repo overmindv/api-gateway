@@ -38,7 +38,10 @@ func TestRefreshUsesCredentialWithoutAccess(t *testing.T) {
 		}
 	}))
 	defer server.Close()
-	client := New(config.Users{GraphQLURL: server.URL, Timeout: time.Second}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	client := New(config.Users{
+		GraphQLURL: server.URL,
+		Timeout:    time.Second,
+	}, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	result, err := client.RefreshSession(context.Background(), "opaque")
 	if err != nil || result.RefreshToken != "new-refresh" {
 		t.Fatalf("refresh: %v", err)

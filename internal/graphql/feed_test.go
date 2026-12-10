@@ -22,10 +22,22 @@ func TestFeedKeepsMaterialOnMixedPage(t *testing.T) {
 	t.Parallel()
 
 	const href = "/materials/a3300000-0000-4000-8000-000000000001"
-	r := &queryResolver{&Resolver{Feed: feedFixture{page: feed.FeedList{
-		Items: []feed.Item{{ID: "public", Kind: "material.published", Href: href}, {ID: "task", Kind: "task.published"}},
-		Limit: 2, Offset: 8,
-	}}}}
+	r := &queryResolver{&Resolver{
+		Feed: feedFixture{
+			page: feed.FeedList{
+				Items: []feed.Item{{
+					ID:   "public",
+					Kind: "material.published",
+					Href: href,
+				}, {
+					ID:   "task",
+					Kind: "task.published",
+				}},
+				Limit:  2,
+				Offset: 8,
+			},
+		},
+	}}
 	page, err := r.Feed(t.Context(), nil)
 	if err != nil {
 		t.Fatal(err)

@@ -135,7 +135,9 @@ func TestGatewayFullCatalogFlow(t *testing.T) {
 	usersServer := httptest.NewServer(usersUpstream)
 	defer usersServer.Close()
 
-	entitiesUpstream := &fakeEntitiesCatalog{t: t}
+	entitiesUpstream := &fakeEntitiesCatalog{
+		t: t,
+	}
 	entitiesServer := httptest.NewServer(entitiesUpstream)
 	defer entitiesServer.Close()
 

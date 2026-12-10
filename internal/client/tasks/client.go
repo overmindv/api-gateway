@@ -139,7 +139,9 @@ func New(baseURL string, timeout time.Duration, log *slog.Logger) *Client {
 	return &Client{
 		http: httpClient,
 		hx: httpx.New("tasks", baseURL, httpClient, log, func(statusCode int) error {
-			return &Error{StatusCode: statusCode}
+			return &Error{
+				StatusCode: statusCode,
+			}
 		}),
 	}
 }
@@ -273,7 +275,10 @@ func requestWithBody[T any](c *Client, ctx context.Context, method, path string,
 
 // hxActor приводит Actor клиента к httpx.Actor для проброса заголовков.
 func hxActor(actor Actor) httpx.Actor {
-	return httpx.Actor{UserID: actor.UserID, Roles: actor.Roles}
+	return httpx.Actor{
+		UserID: actor.UserID,
+		Roles:  actor.Roles,
+	}
 }
 
 // codeSubmissionBody формирует ограниченное multipart-тело для tasks.
@@ -283,7 +288,11 @@ func codeSubmissionBody(input CodeSubmissionInput) (io.Reader, string, error) {
 		input.RunMode = runModeSamples
 	}
 	if input.RunMode != runModeSamples && input.RunMode != "graded" {
-		return nil, "", &Error{Code: "VALIDATION_ERROR", Message: "invalid run mode", StatusCode: http.StatusBadRequest}
+		return nil, "", &Error{
+			Code:       "VALIDATION_ERROR",
+			Message:    "invalid run mode",
+			StatusCode: http.StatusBadRequest,
+		}
 	}
 
 	body := &bytes.Buffer{}

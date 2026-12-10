@@ -41,7 +41,11 @@ func TestRecoveryUsesSignedClientIPWithoutAccess(t *testing.T) {
 	}))
 	defer server.Close()
 
-	client := New(config.Users{GraphQLURL: server.URL, Timeout: time.Second, LoginContextSecret: "shared-secret"},
+	client := New(config.Users{
+		GraphQLURL:         server.URL,
+		Timeout:            time.Second,
+		LoginContextSecret: "shared-secret",
+	},
 		slog.New(slog.NewTextHandler(io.Discard, nil)))
 	handler := middleware.ClientIPMiddleware(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
 		if ok, err := client.RequestAccountRecovery(r.Context(), "user@example.com", RecoveryPurposeReset); err != nil || !ok {
@@ -78,7 +82,10 @@ func TestRecoveryKeepsUpstreamRateLimitCode(t *testing.T) {
 	}))
 	defer server.Close()
 
-	client := New(config.Users{GraphQLURL: server.URL, Timeout: time.Second},
+	client := New(config.Users{
+		GraphQLURL: server.URL,
+		Timeout:    time.Second,
+	},
 		slog.New(slog.NewTextHandler(io.Discard, nil)))
 	_, err := client.RequestAccountRecovery(context.Background(), "user@example.com", RecoveryPurposeReset)
 	var upstream *Error

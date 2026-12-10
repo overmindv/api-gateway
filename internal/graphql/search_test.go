@@ -22,19 +22,38 @@ type searchCatalogStub struct {
 func (s *searchCatalogStub) ListUniversities(_ context.Context, opts entities.ListOptions) ([]entities.University, error) {
 	s.uniOptions = opts
 
-	return []entities.University{{ID: "uni-1", Name: "НИУ ВШЭ", ShortName: "ВШЭ", City: "Москва", Country: "Россия", Status: statusActive}}, nil
+	return []entities.University{{
+		ID:        "uni-1",
+		Name:      "НИУ ВШЭ",
+		ShortName: "ВШЭ",
+		City:      "Москва",
+		Country:   "Россия",
+		Status:    statusActive,
+	}}, nil
 }
 
 func (s *searchCatalogStub) ListPrograms(_ context.Context, _ string, _ entities.ListOptions) ([]entities.Program, error) {
-	return []entities.Program{{ID: "prog-1", Name: "Прикладная математика", Status: statusActive}}, nil
+	return []entities.Program{{
+		ID:     "prog-1",
+		Name:   "Прикладная математика",
+		Status: statusActive,
+	}}, nil
 }
 
 func (s *searchCatalogStub) ListCourses(_ context.Context, _ string, _ entities.ListOptions) ([]entities.Course, error) {
-	return []entities.Course{{ID: "course-1", Name: "Алгоритмы", Status: statusActive}}, nil
+	return []entities.Course{{
+		ID:     "course-1",
+		Name:   "Алгоритмы",
+		Status: statusActive,
+	}}, nil
 }
 
 func (s *searchCatalogStub) ListTopics(_ context.Context, _ string, _ entities.ListOptions) ([]entities.Topic, error) {
-	return []entities.Topic{{ID: "topic-1", Title: "Динамика", Status: statusActive}}, nil
+	return []entities.Topic{{
+		ID:     "topic-1",
+		Title:  "Динамика",
+		Status: statusActive,
+	}}, nil
 }
 
 type searchTasksStub struct {
@@ -49,7 +68,14 @@ func (s *searchTasksStub) ListPublished(_ context.Context, filter tasks.TaskFilt
 		return tasks.TaskList{}, s.err
 	}
 
-	return tasks.TaskList{Items: []tasks.TaskSummary{{ID: "task-1", Status: "published", Title: "Два указателя", TaskType: "programming"}}}, nil
+	return tasks.TaskList{
+		Items: []tasks.TaskSummary{{
+			ID:       "task-1",
+			Status:   "published",
+			Title:    "Два указателя",
+			TaskType: "programming",
+		}},
+	}, nil
 }
 
 type searchContentStub struct {
@@ -62,9 +88,15 @@ type searchContentStub struct {
 func (s *searchContentStub) List(_ context.Context, actor contentclient.Actor, request *pb.ListContentCatalogRequest) (*pb.ListContentCatalogResponse, error) {
 	s.called, s.actor, s.request = true, actor, request
 
-	return &pb.ListContentCatalogResponse{Entries: []*pb.ContentCatalogEntry{{
-		Id: "material-1", Type: "note", Title: "Линейная алгебра", Slug: "linear-algebra", Status: "published",
-	}}}, nil
+	return &pb.ListContentCatalogResponse{
+		Entries: []*pb.ContentCatalogEntry{{
+			Id:     "material-1",
+			Type:   "note",
+			Title:  "Линейная алгебра",
+			Slug:   "linear-algebra",
+			Status: "published",
+		}},
+	}, nil
 }
 
 func TestSearchFansOutToAllKinds(t *testing.T) {
@@ -72,14 +104,19 @@ func TestSearchFansOutToAllKinds(t *testing.T) {
 	catalog := &searchCatalogStub{}
 	tasksStub := &searchTasksStub{}
 	content := &searchContentStub{}
-	resolver := &queryResolver{Resolver: &Resolver{
-		Catalog: catalog,
-		Tasks:   tasksStub,
-		Content: content,
-		Log:     slog.New(slog.NewTextHandler(io.Discard, nil)),
-	}}
+	resolver := &queryResolver{
+		Resolver: &Resolver{
+			Catalog: catalog,
+			Tasks:   tasksStub,
+			Content: content,
+			Log:     slog.New(slog.NewTextHandler(io.Discard, nil)),
+		},
+	}
 
-	ctx := middleware.ContextWithAuth(context.Background(), middleware.AuthInfo{UserID: testUserID, Token: "jwt"})
+	ctx := middleware.ContextWithAuth(context.Background(), middleware.AuthInfo{
+		UserID: testUserID,
+		Token:  "jwt",
+	})
 	result, err := resolver.Search(ctx, testCatalogSearch, 5)
 	if err != nil {
 		t.Fatalf("Search: %v", err)
@@ -118,10 +155,14 @@ func TestSearchFansOutToAllKinds(t *testing.T) {
 func TestSearchAnonymousDoesNotCallContent(t *testing.T) {
 	t.Parallel()
 	content := &searchContentStub{}
-	resolver := &queryResolver{Resolver: &Resolver{
-		Catalog: &searchCatalogStub{}, Tasks: &searchTasksStub{}, Content: content,
-		Log: slog.New(slog.NewTextHandler(io.Discard, nil)),
-	}}
+	resolver := &queryResolver{
+		Resolver: &Resolver{
+			Catalog: &searchCatalogStub{},
+			Tasks:   &searchTasksStub{},
+			Content: content,
+			Log:     slog.New(slog.NewTextHandler(io.Discard, nil)),
+		},
+	}
 
 	result, err := resolver.Search(context.Background(), testCatalogSearch, 5)
 	if err != nil {
@@ -135,10 +176,15 @@ func TestSearchAnonymousDoesNotCallContent(t *testing.T) {
 func TestSearchReturnsUpstreamError(t *testing.T) {
 	t.Parallel()
 	want := errors.New("tasks unavailable")
-	resolver := &queryResolver{Resolver: &Resolver{
-		Catalog: &searchCatalogStub{}, Tasks: &searchTasksStub{err: want},
-		Log: slog.New(slog.NewTextHandler(io.Discard, nil)),
-	}}
+	resolver := &queryResolver{
+		Resolver: &Resolver{
+			Catalog: &searchCatalogStub{},
+			Tasks: &searchTasksStub{
+				err: want,
+			},
+			Log: slog.New(slog.NewTextHandler(io.Discard, nil)),
+		},
+	}
 
 	if _, err := resolver.Search(context.Background(), testCatalogSearch, 5); !errors.Is(err, want) {
 		t.Fatalf("Search error = %v, want %v", err, want)
@@ -147,11 +193,13 @@ func TestSearchReturnsUpstreamError(t *testing.T) {
 
 func TestSearchEmptyQueryReturnsEmptySlices(t *testing.T) {
 	t.Parallel()
-	resolver := &queryResolver{Resolver: &Resolver{
-		Catalog: &searchCatalogStub{},
-		Tasks:   &searchTasksStub{},
-		Log:     slog.New(slog.NewTextHandler(io.Discard, nil)),
-	}}
+	resolver := &queryResolver{
+		Resolver: &Resolver{
+			Catalog: &searchCatalogStub{},
+			Tasks:   &searchTasksStub{},
+			Log:     slog.New(slog.NewTextHandler(io.Discard, nil)),
+		},
+	}
 
 	result, err := resolver.Search(context.Background(), "", 5)
 	if err != nil {

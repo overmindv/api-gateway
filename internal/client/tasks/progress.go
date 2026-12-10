@@ -69,7 +69,9 @@ func (c *Client) SetMyProgressPublic(ctx context.Context, public bool, actor Act
 		Public bool `json:"public"`
 	}](c, ctx, http.MethodPut, "/v1/me/practice-progress/visibility", struct {
 		Public bool `json:"public"`
-	}{Public: public}, actor)
+	}{
+		Public: public,
+	}, actor)
 
 	return result.Public, err
 }

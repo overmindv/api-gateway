@@ -32,7 +32,10 @@ func (r *queryResolver) MyPracticeProgress(ctx context.Context) (*model.Practice
 	}
 	ctx, cancel := context.WithTimeout(ctx, progressDeadline)
 	defer cancel()
-	result, err := service.MyProgress(ctx, tasks.Actor{UserID: auth.UserID, Roles: auth.Roles})
+	result, err := service.MyProgress(ctx, tasks.Actor{
+		UserID: auth.UserID,
+		Roles:  auth.Roles,
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -55,7 +58,10 @@ func (r *queryResolver) PracticeProgress(ctx context.Context, userID string) (*m
 	}
 	ctx, cancel := context.WithTimeout(ctx, progressDeadline)
 	defer cancel()
-	actor := tasks.Actor{UserID: auth.UserID, Roles: auth.Roles}
+	actor := tasks.Actor{
+		UserID: auth.UserID,
+		Roles:  auth.Roles,
+	}
 	if id.String() == auth.UserID {
 		mine, progressErr := service.MyProgress(ctx, actor)
 		if progressErr != nil {
@@ -99,7 +105,10 @@ func (r *mutationResolver) SetMyPracticeStatsPublic(ctx context.Context, public 
 	ctx, cancel := context.WithTimeout(ctx, progressDeadline)
 	defer cancel()
 
-	return service.SetMyProgressPublic(ctx, public, tasks.Actor{UserID: auth.UserID, Roles: auth.Roles})
+	return service.SetMyProgressPublic(ctx, public, tasks.Actor{
+		UserID: auth.UserID,
+		Roles:  auth.Roles,
+	})
 }
 
 func (r *queryResolver) PracticeLeaderboard(ctx context.Context, courseID *string) ([]*model.PracticeLeaderboardEntry, error) {
@@ -131,7 +140,10 @@ func (r *queryResolver) PracticeLeaderboard(ctx context.Context, courseID *strin
 		}
 		topicIDs = &ids
 	}
-	actor := tasks.Actor{UserID: auth.UserID, Roles: auth.Roles}
+	actor := tasks.Actor{
+		UserID: auth.UserID,
+		Roles:  auth.Roles,
+	}
 	result := make([]*model.PracticeLeaderboardEntry, 0, ratingMaxEntries)
 	previousScore, rank := -1, 0
 	for offset := 0; offset <= ratingMaxCandidates; offset += ratingPageSize {
@@ -172,8 +184,12 @@ func (r *queryResolver) PracticeLeaderboard(ctx context.Context, courseID *strin
 				name = profile.Username
 			}
 			result = append(result, &model.PracticeLeaderboardEntry{
-				Rank: rank, UserID: candidate.UserID, Username: profile.Username,
-				DisplayName: name, Score: candidate.Score, SolvedTasks: candidate.SolvedTasks,
+				Rank:        rank,
+				UserID:      candidate.UserID,
+				Username:    profile.Username,
+				DisplayName: name,
+				Score:       candidate.Score,
+				SolvedTasks: candidate.SolvedTasks,
 			})
 			if len(result) == ratingMaxEntries {
 				return result, nil
@@ -197,7 +213,10 @@ func (r *Resolver) progressCourseTopics(ctx context.Context, courseID string) ([
 	}
 	ids := make([]string, 0)
 	for offset := 0; offset <= ratingMaxTopics; offset += ratingPageSize {
-		page, err := r.Catalog.ListTopics(ctx, courseID, entities.ListOptions{Limit: ratingPageSize, Offset: offset})
+		page, err := r.Catalog.ListTopics(ctx, courseID, entities.ListOptions{
+			Limit:  ratingPageSize,
+			Offset: offset,
+		})
 		if err != nil {
 			return nil, err
 		}
@@ -229,20 +248,40 @@ func (r *Resolver) progressCourseTopics(ctx context.Context, courseID string) ([
 func progressModel(input tasks.Progress) *model.PracticeProgress {
 	days := make([]*model.PracticeProgressDay, 0, len(input.Daily))
 	for _, day := range input.Daily {
-		days = append(days, &model.PracticeProgressDay{Date: day.Date, Attempts: day.Attempts, Accepted: day.Accepted})
+		days = append(days, &model.PracticeProgressDay{
+			Date:     day.Date,
+			Attempts: day.Attempts,
+			Accepted: day.Accepted,
+		})
 	}
 	difficulties := make([]*model.PracticeProgressDifficulty, 0, len(input.ByDifficulty))
 	for _, item := range input.ByDifficulty {
-		difficulties = append(difficulties, &model.PracticeProgressDifficulty{Difficulty: item.Difficulty, Solved: item.Solved})
+		difficulties = append(difficulties, &model.PracticeProgressDifficulty{
+			Difficulty: item.Difficulty,
+			Solved:     item.Solved,
+		})
 	}
 
 	return &model.PracticeProgress{
-		UserID: input.UserID, Public: input.Public, Attempts: input.Attempts,
-		AcceptedAttempts: input.AcceptedAttempts, SolvedTasks: input.SolvedTasks,
-		Score: input.Score, AccuracyPercent: input.AccuracyPercent, Daily: days,
-		ByDifficulty: difficulties,
+		UserID:           input.UserID,
+		Public:           input.Public,
+		Attempts:         input.Attempts,
+		AcceptedAttempts: input.AcceptedAttempts,
+		SolvedTasks:      input.SolvedTasks,
+		Score:            input.Score,
+		AccuracyPercent:  input.AccuracyPercent,
+		Daily:            days,
+		ByDifficulty:     difficulties,
 	}
 }
 
-func progressInvalid() error     { return &tasks.Error{Code: codeInvalidArgument} }
-func progressUnavailable() error { return &tasks.Error{Code: codeServiceUnavailable} }
+func progressInvalid() error {
+	return &tasks.Error{
+		Code: codeInvalidArgument,
+	}
+}
+func progressUnavailable() error {
+	return &tasks.Error{
+		Code: codeServiceUnavailable,
+	}
+}

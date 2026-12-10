@@ -10,7 +10,9 @@ import (
 const queryComplexityLimit = 25000
 
 // costSchema задаёт веса списков без изменения сгенерированного gqlgen-кода.
-type costSchema struct{ gqlgen.ExecutableSchema }
+type costSchema struct {
+	gqlgen.ExecutableSchema
+}
 
 func (s costSchema) Complexity(_ context.Context, object, field string, child int, args map[string]any) (int, bool) {
 	if object == objectQuery && field == "accountExport" {

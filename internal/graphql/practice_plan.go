@@ -64,11 +64,23 @@ func (r *queryResolver) PracticePlan(ctx context.Context, topicIDs []string, min
 	if err != nil {
 		return nil, err
 	}
-	evidence, historyTruncated, err := r.practiceEvidence(ctx, tasks.Actor{UserID: auth.UserID, Roles: auth.Roles})
+	evidence, historyTruncated, err := r.practiceEvidence(ctx, tasks.Actor{
+		UserID: auth.UserID,
+		Roles:  auth.Roles,
+	})
 	if err != nil {
 		return nil, err
 	}
-	input := recommendations.Request{Goal: goalText, TopicIDs: ids, Minutes: minutes, SessionCount: practiceSessionCount(sessionCount), Topics: topics, Tasks: candidates, Evidence: evidence, InputTruncated: truncated || historyTruncated}
+	input := recommendations.Request{
+		Goal:           goalText,
+		TopicIDs:       ids,
+		Minutes:        minutes,
+		SessionCount:   practiceSessionCount(sessionCount),
+		Topics:         topics,
+		Tasks:          candidates,
+		Evidence:       evidence,
+		InputTruncated: truncated || historyTruncated,
+	}
 	plan, err := r.Recommendations.PracticePlan(ctx, input, auth.UserID)
 	if err != nil {
 		return nil, err
@@ -87,17 +99,49 @@ func (r *queryResolver) PracticePlan(ctx context.Context, topicIDs []string, min
 	}
 	items := make([]*model.PracticePlanItem, 0, len(plan.Items))
 	for _, item := range plan.Items {
-		items = append(items, &model.PracticePlanItem{TaskID: item.TaskID, TaskVersionID: item.TaskVersionID, TopicID: item.TopicID, Title: item.Title, Difficulty: item.Difficulty, TaskType: item.TaskType, EstimatedMinutes: item.EstimatedMinutes, ReasonCode: item.ReasonCode})
+		items = append(items, &model.PracticePlanItem{
+			TaskID:           item.TaskID,
+			TaskVersionID:    item.TaskVersionID,
+			TopicID:          item.TopicID,
+			Title:            item.Title,
+			Difficulty:       item.Difficulty,
+			TaskType:         item.TaskType,
+			EstimatedMinutes: item.EstimatedMinutes,
+			ReasonCode:       item.ReasonCode,
+		})
 	}
 	status := plan.AIStatus
 	if status == "" {
 		status = "NOT_REQUESTED"
 	}
-	result := &model.PracticePlan{AiStatus: status, PolicyVersion: plan.PolicyVersion, TotalMinutes: plan.TotalMinutes, Warnings: warnings, Items: items, RequestedSessions: max(1, plan.RequestedSessions), TotalPlannedMinutes: plan.TotalPlannedMinutes, Sessions: []*model.PracticeSession{}, TopicInsights: []*model.PracticeTopicInsight{}}
+	result := &model.PracticePlan{
+		AiStatus:            status,
+		PolicyVersion:       plan.PolicyVersion,
+		TotalMinutes:        plan.TotalMinutes,
+		Warnings:            warnings,
+		Items:               items,
+		RequestedSessions:   max(1, plan.RequestedSessions),
+		TotalPlannedMinutes: plan.TotalPlannedMinutes,
+		Sessions:            []*model.PracticeSession{},
+		TopicInsights:       []*model.PracticeTopicInsight{},
+	}
 	for _, session := range plan.Sessions {
-		mapped := &model.PracticeSession{Number: session.Number, TotalMinutes: session.TotalMinutes, Items: []*model.PracticePlanItem{}}
+		mapped := &model.PracticeSession{
+			Number:       session.Number,
+			TotalMinutes: session.TotalMinutes,
+			Items:        []*model.PracticePlanItem{},
+		}
 		for _, item := range session.Items {
-			mapped.Items = append(mapped.Items, &model.PracticePlanItem{TaskID: item.TaskID, TaskVersionID: item.TaskVersionID, TopicID: item.TopicID, Title: item.Title, Difficulty: item.Difficulty, TaskType: item.TaskType, EstimatedMinutes: item.EstimatedMinutes, ReasonCode: item.ReasonCode})
+			mapped.Items = append(mapped.Items, &model.PracticePlanItem{
+				TaskID:           item.TaskID,
+				TaskVersionID:    item.TaskVersionID,
+				TopicID:          item.TopicID,
+				Title:            item.Title,
+				Difficulty:       item.Difficulty,
+				TaskType:         item.TaskType,
+				EstimatedMinutes: item.EstimatedMinutes,
+				ReasonCode:       item.ReasonCode,
+			})
 		}
 		result.Sessions = append(result.Sessions, mapped)
 	}
@@ -106,7 +150,20 @@ func (r *queryResolver) PracticePlan(ctx context.Context, topicIDs []string, min
 		titles[topic.ID] = topic.Title
 	}
 	for _, insight := range plan.TopicInsights {
-		mapped := &model.PracticeTopicInsight{TopicID: insight.TopicID, Title: titles[insight.TopicID], IsTarget: insight.IsTarget, AcceptedTasks: insight.AcceptedTasks, FailedTasks: insight.FailedTasks, EligibleTasks: insight.EligibleTasks, PlannedTasks: insight.PlannedTasks, RemainingToReadiness: insight.RemainingToReadiness, RecommendedDifficulty: insight.RecommendedDifficulty, MinimumMinutes: insight.MinimumMinutes, NextAction: insight.NextAction, BlockedBy: []*model.PracticeTopicRef{}}
+		mapped := &model.PracticeTopicInsight{
+			TopicID:               insight.TopicID,
+			Title:                 titles[insight.TopicID],
+			IsTarget:              insight.IsTarget,
+			AcceptedTasks:         insight.AcceptedTasks,
+			FailedTasks:           insight.FailedTasks,
+			EligibleTasks:         insight.EligibleTasks,
+			PlannedTasks:          insight.PlannedTasks,
+			RemainingToReadiness:  insight.RemainingToReadiness,
+			RecommendedDifficulty: insight.RecommendedDifficulty,
+			MinimumMinutes:        insight.MinimumMinutes,
+			NextAction:            insight.NextAction,
+			BlockedBy:             []*model.PracticeTopicRef{},
+		}
 		if insight.LearningMetadata != nil {
 			mapped.LearningMetadata = &model.TopicLearningMetadata{
 				EstimatedMinutes: insight.LearningMetadata.EstimatedMinutes,
@@ -114,7 +171,10 @@ func (r *queryResolver) PracticePlan(ctx context.Context, topicIDs []string, min
 			}
 		}
 		for _, id := range insight.BlockedBy {
-			mapped.BlockedBy = append(mapped.BlockedBy, &model.PracticeTopicRef{ID: id, Title: titles[id]})
+			mapped.BlockedBy = append(mapped.BlockedBy, &model.PracticeTopicRef{
+				ID:    id,
+				Title: titles[id],
+			})
 		}
 		result.TopicInsights = append(result.TopicInsights, mapped)
 	}
@@ -130,8 +190,16 @@ func practiceSessionCount(count *int) int {
 	return *count
 }
 
-func practiceInvalid() error     { return &recommendations.Error{Code: codeInvalidArgument} }
-func practiceUnavailable() error { return &recommendations.Error{Code: codeServiceUnavailable} }
+func practiceInvalid() error {
+	return &recommendations.Error{
+		Code: codeInvalidArgument,
+	}
+}
+func practiceUnavailable() error {
+	return &recommendations.Error{
+		Code: codeServiceUnavailable,
+	}
+}
 
 // practiceTopics получает полный ограниченный граф: обрезать prerequisites небезопасно.
 func (r *Resolver) practiceTopics(ctx context.Context, selected []string) ([]recommendations.Topic, error) {
@@ -178,7 +246,11 @@ func (r *Resolver) practiceTopics(ctx context.Context, selected []string) ([]rec
 		}
 		sort.Strings(prerequisites)
 		graph[id] = prerequisites
-		mapped := recommendations.Topic{ID: id, Title: topic.Title, PrerequisiteIDs: prerequisites}
+		mapped := recommendations.Topic{
+			ID:              id,
+			Title:           topic.Title,
+			PrerequisiteIDs: prerequisites,
+		}
 		if topic.LearningMetadata != nil {
 			mapped.LearningMetadata = &recommendations.TopicLearningMetadata{
 				EstimatedMinutes: topic.LearningMetadata.EstimatedMinutes,
@@ -242,7 +314,11 @@ func (r *queryResolver) practiceCandidates(ctx context.Context, topics []recomme
 			if limit == 0 {
 				break
 			}
-			list, err := r.Tasks.ListPublished(ctx, tasks.TaskFilter{TopicID: &p.id, Limit: limit, Offset: p.offset})
+			list, err := r.Tasks.ListPublished(ctx, tasks.TaskFilter{
+				TopicID: &p.id,
+				Limit:   limit,
+				Offset:  p.offset,
+			})
 			if err != nil || len(list.Items) > limit {
 				return nil, false, practiceUnavailable()
 			}
@@ -254,7 +330,14 @@ func (r *queryResolver) practiceCandidates(ctx context.Context, topics []recomme
 					continue
 				}
 				seen[task.ID] = true
-				candidates = append(candidates, recommendations.Task{ID: task.ID, TaskVersionID: task.TaskVersionID, TopicID: *task.TopicID, Title: task.Title, Difficulty: task.Difficulty, TaskType: task.TaskType})
+				candidates = append(candidates, recommendations.Task{
+					ID:            task.ID,
+					TaskVersionID: task.TaskVersionID,
+					TopicID:       *task.TopicID,
+					Title:         task.Title,
+					Difficulty:    task.Difficulty,
+					TaskType:      task.TaskType,
+				})
 			}
 		}
 		if !active {
@@ -266,7 +349,11 @@ func (r *queryResolver) practiceCandidates(ctx context.Context, topics []recomme
 		if p.done {
 			continue
 		}
-		list, err := r.Tasks.ListPublished(ctx, tasks.TaskFilter{TopicID: &p.id, Limit: 1, Offset: p.offset})
+		list, err := r.Tasks.ListPublished(ctx, tasks.TaskFilter{
+			TopicID: &p.id,
+			Limit:   1,
+			Offset:  p.offset,
+		})
 		if err != nil || len(list.Items) > 1 {
 			return nil, false, practiceUnavailable()
 		}
@@ -310,7 +397,12 @@ func (r *queryResolver) practiceEvidence(ctx context.Context, actor tasks.Actor)
 				if item.Correct {
 					verdict = verdictAccepted
 				}
-				add(recommendations.Evidence{TaskID: item.TaskID, TaskVersionID: item.TaskVersionID, Verdict: verdict, OccurredAt: item.CreatedAt})
+				add(recommendations.Evidence{
+					TaskID:        item.TaskID,
+					TaskVersionID: item.TaskVersionID,
+					Verdict:       verdict,
+					OccurredAt:    item.CreatedAt,
+				})
 			}
 		}
 
@@ -335,7 +427,12 @@ func (r *queryResolver) practiceEvidence(ctx context.Context, actor tasks.Actor)
 					if item.CompletedAt != nil {
 						occurredAt = *item.CompletedAt
 					}
-					add(recommendations.Evidence{TaskID: item.TaskID, TaskVersionID: item.TaskVersionID, Verdict: *item.Verdict, OccurredAt: occurredAt})
+					add(recommendations.Evidence{
+						TaskID:        item.TaskID,
+						TaskVersionID: item.TaskVersionID,
+						Verdict:       *item.Verdict,
+						OccurredAt:    occurredAt,
+					})
 				}
 			}
 		}

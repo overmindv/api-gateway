@@ -21,15 +21,22 @@ func (r *queryResolver) PublishedMaterialAttachmentDownload(ctx context.Context,
 		}
 	}
 	result, err := client.DownloadPublishedAttachment(ctx, actor, &pb.GetPublishedAttachmentDownloadRequest{
-		MaterialId: id, RevisionId: revisionID, FileId: fileID,
+		MaterialId: id,
+		RevisionId: revisionID,
+		FileId:     fileID,
 	})
 	if err != nil {
 		return nil, err
 	}
 	expiresAt := result.GetExpiresAt()
 	if result.GetUrl() == "" || expiresAt.CheckValid() != nil || !expiresAt.AsTime().After(time.Now()) {
-		return nil, &contentclient.Error{Code: codeServiceUnavailable}
+		return nil, &contentclient.Error{
+			Code: codeServiceUnavailable,
+		}
 	}
 
-	return &model.MediaDownload{URL: result.GetUrl(), ExpiresAt: expiresAt.AsTime().Format(time.RFC3339Nano)}, nil
+	return &model.MediaDownload{
+		URL:       result.GetUrl(),
+		ExpiresAt: expiresAt.AsTime().Format(time.RFC3339Nano),
+	}, nil
 }

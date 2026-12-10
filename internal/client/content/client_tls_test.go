@@ -43,7 +43,9 @@ func TestContentClientVerifiesTLSBeforeSendingCredential(t *testing.T) {
 
 		return next(ctx, req)
 	})
-	actor := Actor{UserID: "00000000-0000-4000-8000-000000000101"}
+	actor := Actor{
+		UserID: "00000000-0000-4000-8000-000000000101",
+	}
 	trustedCA := cfg.CAFile
 	cfg.CAFile = ""
 	bad, err := New(cfg)
@@ -89,11 +91,17 @@ func tlsCatalogConfig(t testing.TB, interceptor grpc.UnaryServerInterceptor) con
 	t.Cleanup(server.Stop)
 
 	caFile := filepath.Join(t.TempDir(), "ca.pem")
-	if err := os.WriteFile(caFile, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: fixture.Certificate().Raw}), 0600); err != nil {
+	if err := os.WriteFile(caFile, pem.EncodeToMemory(&pem.Block{
+		Type:  "CERTIFICATE",
+		Bytes: fixture.Certificate().Raw,
+	}), 0600); err != nil {
 		t.Fatal(err)
 	}
 
 	return config.Content{
-		Address: listener.Addr().String(), ServiceToken: fixtureServiceToken, CAFile: caFile, Timeout: 2 * time.Second,
+		Address:      listener.Addr().String(),
+		ServiceToken: fixtureServiceToken,
+		CAFile:       caFile,
+		Timeout:      2 * time.Second,
 	}
 }

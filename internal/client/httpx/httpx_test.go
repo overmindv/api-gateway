@@ -20,13 +20,41 @@ func TestClampLimit(t *testing.T) {
 		input int
 		want  int
 	}{
-		{name: "negative", input: -5, want: DefaultLimit},
-		{name: "zero", input: 0, want: DefaultLimit},
-		{name: "default", input: DefaultLimit, want: DefaultLimit},
-		{name: "lower bound", input: MinLimit, want: MinLimit},
-		{name: "typical", input: 15, want: 15},
-		{name: "upper bound", input: MaxLimit, want: MaxLimit},
-		{name: "over limit", input: MaxLimit + 1, want: MaxLimit},
+		{
+			name:  "negative",
+			input: -5,
+			want:  DefaultLimit,
+		},
+		{
+			name:  "zero",
+			input: 0,
+			want:  DefaultLimit,
+		},
+		{
+			name:  "default",
+			input: DefaultLimit,
+			want:  DefaultLimit,
+		},
+		{
+			name:  "lower bound",
+			input: MinLimit,
+			want:  MinLimit,
+		},
+		{
+			name:  "typical",
+			input: 15,
+			want:  15,
+		},
+		{
+			name:  "upper bound",
+			input: MaxLimit,
+			want:  MaxLimit,
+		},
+		{
+			name:  "over limit",
+			input: MaxLimit + 1,
+			want:  MaxLimit,
+		},
 	}
 	for _, test := range tests {
 		test := test
@@ -64,14 +92,34 @@ func TestDoJSONWithHeadersForwardsConcurrencyHeadersWithoutOverridingAuthority(t
 	}))
 	defer upstream.Close()
 
-	client := New("test", upstream.URL, upstream.Client(), slog.New(slog.NewTextHandler(io.Discard, nil)), func(int) error { return nil }, Header{Name: "Authorization", Value: "Bearer service-token"})
+	client := New("test", upstream.URL, upstream.Client(), slog.New(slog.NewTextHandler(io.Discard, nil)), func(int) error { return nil }, Header{
+		Name:  "Authorization",
+		Value: "Bearer service-token",
+	})
 	ctx := middleware.WithRequestID(context.Background(), "trusted-request")
-	_, err := DoJSONWithHeaders[struct{}](client, ctx, http.MethodPut, "/write", map[string]string{"value": "ok"}, Actor{UserID: "jwt-user"},
-		Header{Name: "Idempotency-Key", Value: "request-key"},
-		Header{Name: "X-Expected-Version", Value: "7"},
-		Header{Name: "Authorization", Value: "Bearer attacker"},
-		Header{Name: "X-User-ID", Value: "other-user"},
-		Header{Name: middleware.RequestIDHeader, Value: "untrusted-request"},
+	_, err := DoJSONWithHeaders[struct{}](client, ctx, http.MethodPut, "/write", map[string]string{"value": "ok"}, Actor{
+		UserID: "jwt-user",
+	},
+		Header{
+			Name:  "Idempotency-Key",
+			Value: "request-key",
+		},
+		Header{
+			Name:  "X-Expected-Version",
+			Value: "7",
+		},
+		Header{
+			Name:  "Authorization",
+			Value: "Bearer attacker",
+		},
+		Header{
+			Name:  "X-User-ID",
+			Value: "other-user",
+		},
+		Header{
+			Name:  middleware.RequestIDHeader,
+			Value: "untrusted-request",
+		},
 	)
 	if err != nil {
 		t.Fatal(err)

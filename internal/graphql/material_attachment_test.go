@@ -23,7 +23,8 @@ func (materialRPCFixture) GetPublishedAttachmentDownload(ctx context.Context, re
 	}
 
 	return &pb.GetPublishedAttachmentDownloadResponse{
-		Url: attachmentFixtureURL, ExpiresAt: timestamppb.New(time.Now().Add(30 * time.Second)),
+		Url:       attachmentFixtureURL,
+		ExpiresAt: timestamppb.New(time.Now().Add(30 * time.Second)),
 	}, nil
 }
 

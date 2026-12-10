@@ -14,7 +14,10 @@ func TestProductionBrowserConfiguration(t *testing.T) {
 	if err != nil || !cfg.HTTP.Production || len(cfg.HTTP.TrustedProxies) != 1 {
 		t.Fatalf("config: %+v %v", cfg.HTTP, err)
 	}
-	for _, tc := range []struct{ key, value string }{
+	for _, tc := range []struct {
+		key   string
+		value string
+	}{
 		{"SESSION_COOKIE_SECURE", "false"}, {"APP_ENV", "prodution"},
 		{"CORS_ORIGINS", "*"}, {"CORS_ORIGINS", "https://*.example"}, {"CORS_ORIGINS", "http://learn.example"},
 		{"CORS_ORIGINS", "https://user:password@learn.example"}, {"CORS_ORIGINS", "https://learn.example/path"},

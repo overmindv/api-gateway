@@ -35,7 +35,10 @@ func TestPracticePlanRejectsAliasFanoutBeforeUpstream(t *testing.T) {
 	t.Parallel()
 
 	field := `practicePlan(topicIds:["` + practiceTopic + `"],minutes:60){totalMinutes}`
-	for _, tc := range []struct{ name, query string }{
+	for _, tc := range []struct {
+		name  string
+		query string
+	}{
 		{"aliases", `{first:` + field + ` second:` + field + `}`},
 		{"named fragments", `query { ...First ...Second } fragment First on Query {first:` + field + `} fragment Second on Query {second:` + field + `}`},
 		{"inline fragments", `{... on Query {first:` + field + `} ... on Query {second:` + field + `}}`},
@@ -65,13 +68,29 @@ func TestPracticePlanAllowsOneCollectedFieldPerOperation(t *testing.T) {
 
 	args := `(topicIds:["` + practiceTopic + `"],minutes:60)`
 	for _, tc := range []struct {
-		name, query, operationName string
-		variables                  map[string]any
+		name          string
+		query         string
+		operationName string
+		variables     map[string]any
 	}{
-		{name: "single", query: `{practicePlan` + args + `{totalMinutes}}`},
-		{name: "merged fragment", query: `query {plan:practicePlan` + args + `{totalMinutes} ...Same} fragment Same on Query {plan:practicePlan` + args + `{policyVersion}}`},
-		{name: "skipped alias", query: `query($skip:Boolean!){first:practicePlan` + args + `{totalMinutes} second:practicePlan` + args + ` @skip(if:$skip){totalMinutes}}`, variables: map[string]any{"skip": true}},
-		{name: "selected operation only", query: `query Preview {practicePlan` + args + `{totalMinutes}} query Unselected {first:practicePlan` + args + `{totalMinutes} second:practicePlan` + args + `{totalMinutes}}`, operationName: "Preview"},
+		{
+			name:  "single",
+			query: `{practicePlan` + args + `{totalMinutes}}`,
+		},
+		{
+			name:  "merged fragment",
+			query: `query {plan:practicePlan` + args + `{totalMinutes} ...Same} fragment Same on Query {plan:practicePlan` + args + `{policyVersion}}`,
+		},
+		{
+			name:      "skipped alias",
+			query:     `query($skip:Boolean!){first:practicePlan` + args + `{totalMinutes} second:practicePlan` + args + ` @skip(if:$skip){totalMinutes}}`,
+			variables: map[string]any{"skip": true},
+		},
+		{
+			name:          "selected operation only",
+			query:         `query Preview {practicePlan` + args + `{totalMinutes}} query Unselected {first:practicePlan` + args + `{totalMinutes} second:practicePlan` + args + `{totalMinutes}}`,
+			operationName: "Preview",
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()

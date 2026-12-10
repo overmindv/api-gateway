@@ -19,7 +19,11 @@ type sessionAuthorityFake struct {
 func (f *sessionAuthorityFake) CheckSession(context.Context, string) (SessionState, error) {
 	f.calls++
 
-	return SessionState{UserID: "user", SessionID: "session", Roles: f.roles}, f.err
+	return SessionState{
+		UserID:    "user",
+		SessionID: "session",
+		Roles:     f.roles,
+	}, f.err
 }
 func (f *sessionAuthorityFake) RevokeSession(context.Context, string) error { return f.err }
 
@@ -29,9 +33,19 @@ func TestSessionAuthorityFreshAndBounded(t *testing.T) {
 	now := time.Now()
 	a := NewJWTAuthenticator("secret", "users", []string{"user"})
 	a.now = func() time.Time { return now }
-	f := &sessionAuthorityFake{roles: []string{"user"}}
+	f := &sessionAuthorityFake{
+		roles: []string{"user"},
+	}
 	a.SetSessionVerifier(f)
-	token, _ := jwt.NewWithClaims(jwt.SigningMethodHS256, claims{Roles: []string{"admin"}, RegisteredClaims: jwt.RegisteredClaims{Subject: "user", ID: "session", Issuer: "users", ExpiresAt: jwt.NewNumericDate(now.Add(time.Hour))}}).SignedString([]byte("secret"))
+	token, _ := jwt.NewWithClaims(jwt.SigningMethodHS256, claims{
+		Roles: []string{"admin"},
+		RegisteredClaims: jwt.RegisteredClaims{
+			Subject:   "user",
+			ID:        "session",
+			Issuer:    "users",
+			ExpiresAt: jwt.NewNumericDate(now.Add(time.Hour)),
+		},
+	}).SignedString([]byte("secret"))
 	info, err := a.ParseContext(context.Background(), "Bearer "+token)
 	if err != nil || len(info.Roles) != 1 || info.Roles[0] != "user" {
 		t.Fatalf("stale roles: %+v %v", info, err)
@@ -55,9 +69,15 @@ func TestSessionCacheBoundAndLogout(t *testing.T) {
 	t.Parallel()
 
 	a := NewJWTAuthenticator("secret", "users")
-	f := &sessionAuthorityFake{roles: []string{"user"}}
+	f := &sessionAuthorityFake{
+		roles: []string{"user"},
+	}
 	a.SetSessionVerifier(f)
-	info := AuthInfo{UserID: "user", sessionID: "session", authority: a}
+	info := AuthInfo{
+		UserID:    "user",
+		sessionID: "session",
+		authority: a,
+	}
 	for i := 0; i < 2048; i++ {
 		info.Token = fmt.Sprintf("token-%d", i)
 		if _, err := a.checkSession(context.Background(), info, false); err != nil {

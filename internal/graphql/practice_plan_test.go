@@ -42,7 +42,11 @@ const practiceTask = "00000000-0000-4000-8000-000000000004"
 const practiceVersion = "00000000-0000-4000-8000-000000000005"
 
 func practiceContext() context.Context {
-	return middleware.ContextWithAuth(context.Background(), middleware.AuthInfo{UserID: practiceUser, Token: "private-" + strings.Repeat("user-jwt", 1), Roles: []string{testSearch}})
+	return middleware.ContextWithAuth(context.Background(), middleware.AuthInfo{
+		UserID: practiceUser,
+		Token:  "private-" + strings.Repeat("user-jwt", 1),
+		Roles:  []string{testSearch},
+	})
 }
 
 type practiceFixture struct {
@@ -103,14 +107,23 @@ func (f *practiceFixture) resolver(t *testing.T) *queryResolver {
 				if f.goal != nil {
 					revision = f.goal.Revision + 1
 				}
-				f.goal = &recommendations.Goal{TopicIDs: input.TopicIDs, Minutes: input.Minutes, SessionCount: max(1, input.SessionCount), Revision: revision}
+				f.goal = &recommendations.Goal{
+					TopicIDs:     input.TopicIDs,
+					Minutes:      input.Minutes,
+					SessionCount: max(1, input.SessionCount),
+					Revision:     revision,
+				}
 				write(f.goal)
 			case http.MethodDelete:
 				f.goal = nil
 				w.WriteHeader(204)
 			}
 		case r.URL.Path == "/v1/topics":
-			write([]entities.Topic{{ID: practiceTopic, Title: "Python", Status: statusActive}})
+			write([]entities.Topic{{
+				ID:     practiceTopic,
+				Title:  "Python",
+				Status: statusActive,
+			}})
 		case r.URL.Path == "/v1/learning-outline":
 			var in recommendations.OutlineRequest
 			if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
@@ -119,7 +132,16 @@ func (f *practiceFixture) resolver(t *testing.T) *queryResolver {
 			if in.Goal != testGoal || r.Header.Get("X-User-ID") != practiceUser {
 				t.Error("outline goal/actor")
 			}
-			write(recommendations.Outline{AIStatus: "GENERATED", TopicIDs: []string{practiceTopic}, Materials: []recommendations.Material{{ID: pythonLanguage, Title: "Python", URL: "https://docs.python.org/3/tutorial/", Minutes: 25}}})
+			write(recommendations.Outline{
+				AIStatus: "GENERATED",
+				TopicIDs: []string{practiceTopic},
+				Materials: []recommendations.Material{{
+					ID:      pythonLanguage,
+					Title:   "Python",
+					URL:     "https://docs.python.org/3/tutorial/",
+					Minutes: 25,
+				}},
+			})
 		case r.URL.Path == practicePlanPath:
 			f.recommendationCalls++
 			if r.Header.Get("X-User-ID") != practiceUser || r.Header.Get("Authorization") != testServiceAuth {
@@ -134,17 +156,42 @@ func (f *practiceFixture) resolver(t *testing.T) *queryResolver {
 			if err := json.Unmarshal(data, &f.input); err != nil {
 				t.Fatal(err)
 			}
-			items := []recommendations.Item{{TaskID: practiceTask, TaskVersionID: practiceVersion, TopicID: practiceTopic, Title: "Public", Difficulty: "easy", TaskType: "single_choice", EstimatedMinutes: 10, ReasonCode: "START_TOPIC"}}
+			items := []recommendations.Item{{
+				TaskID:           practiceTask,
+				TaskVersionID:    practiceVersion,
+				TopicID:          practiceTopic,
+				Title:            "Public",
+				Difficulty:       "easy",
+				TaskType:         "single_choice",
+				EstimatedMinutes: 10,
+				ReasonCode:       "START_TOPIC",
+			}}
 			var metadata *recommendations.TopicLearningMetadata
 			for _, topic := range f.input.Topics {
 				if topic.ID == practiceTopic {
 					metadata = topic.LearningMetadata
 				}
 			}
-			write(recommendations.Plan{PolicyVersion: "practice-v3", TotalMinutes: 10, Warnings: []string{}, Items: items,
-				RequestedSessions: max(1, f.input.SessionCount), TotalPlannedMinutes: 10,
-				Sessions:      []recommendations.Session{{Number: 1, TotalMinutes: 10, Items: items}},
-				TopicInsights: []recommendations.TopicInsight{{TopicID: practiceTopic, IsTarget: true, LearningMetadata: metadata, BlockedBy: []string{practiceBase}, NextAction: "COMPLETE_PREREQUISITES"}}})
+			write(recommendations.Plan{
+				PolicyVersion:       "practice-v3",
+				TotalMinutes:        10,
+				Warnings:            []string{},
+				Items:               items,
+				RequestedSessions:   max(1, f.input.SessionCount),
+				TotalPlannedMinutes: 10,
+				Sessions: []recommendations.Session{{
+					Number:       1,
+					TotalMinutes: 10,
+					Items:        items,
+				}},
+				TopicInsights: []recommendations.TopicInsight{{
+					TopicID:          practiceTopic,
+					IsTarget:         true,
+					LearningMetadata: metadata,
+					BlockedBy:        []string{practiceBase},
+					NextAction:       "COMPLETE_PREREQUISITES",
+				}},
+			})
 		case strings.HasPrefix(r.URL.Path, "/v1/topics/"):
 			id := strings.TrimPrefix(r.URL.Path, "/v1/topics/")
 			if strings.HasSuffix(id, "/prerequisites") {
@@ -152,12 +199,21 @@ func (f *practiceFixture) resolver(t *testing.T) *queryResolver {
 				prereqs := []entities.TopicPrerequisite{}
 				if f.manyTopics {
 					for i := 10; i < 43; i++ {
-						prereqs = append(prereqs, entities.TopicPrerequisite{TopicID: id, PrerequisiteTopicID: fmt.Sprintf("00000000-0000-4000-8000-%012d", i)})
+						prereqs = append(prereqs, entities.TopicPrerequisite{
+							TopicID:             id,
+							PrerequisiteTopicID: fmt.Sprintf("00000000-0000-4000-8000-%012d", i),
+						})
 					}
 				} else if id == practiceTopic {
-					prereqs = append(prereqs, entities.TopicPrerequisite{TopicID: id, PrerequisiteTopicID: practiceBase})
+					prereqs = append(prereqs, entities.TopicPrerequisite{
+						TopicID:             id,
+						PrerequisiteTopicID: practiceBase,
+					})
 				} else if f.cycle {
-					prereqs = append(prereqs, entities.TopicPrerequisite{TopicID: id, PrerequisiteTopicID: practiceTopic})
+					prereqs = append(prereqs, entities.TopicPrerequisite{
+						TopicID:             id,
+						PrerequisiteTopicID: practiceTopic,
+					})
 				}
 				write(prereqs)
 			} else {
@@ -171,7 +227,12 @@ func (f *practiceFixture) resolver(t *testing.T) *queryResolver {
 				if f.inactive {
 					status = catalogStatusDraft
 				}
-				write(entities.Topic{ID: id, Title: "Topic", Status: status, LearningMetadata: f.learningMetadata})
+				write(entities.Topic{
+					ID:               id,
+					Title:            "Topic",
+					Status:           status,
+					LearningMetadata: f.learningMetadata,
+				})
 			}
 		case r.URL.Path == "/v1/tasks":
 			topic := r.URL.Query().Get("topic_id")
@@ -187,12 +248,37 @@ func (f *practiceFixture) resolver(t *testing.T) *queryResolver {
 			items := []tasks.TaskSummary{}
 			if f.taskCount > 0 {
 				for i := offset; i < offset+limit && i < f.taskCount; i++ {
-					items = append(items, tasks.TaskSummary{ID: fmt.Sprintf("task-%s-%d", topic, i), TaskVersionID: "version", TopicID: &topic, Status: "published", TaskType: "single_choice", Difficulty: "easy", Title: "Public"})
+					items = append(items, tasks.TaskSummary{
+						ID:            fmt.Sprintf("task-%s-%d", topic, i),
+						TaskVersionID: "version",
+						TopicID:       &topic,
+						Status:        "published",
+						TaskType:      "single_choice",
+						Difficulty:    "easy",
+						Title:         "Public",
+					})
 				}
 			} else if offset == 0 && topic == practiceTopic {
-				items = append(items, tasks.TaskSummary{ID: practiceTask, TaskVersionID: practiceVersion, TopicID: &topic, Status: "published", TaskType: "single_choice", Difficulty: "easy", Title: "Public"}, tasks.TaskSummary{ID: catalogStatusDraft, TaskVersionID: "version", TopicID: &topic, Status: catalogStatusDraft})
+				items = append(items, tasks.TaskSummary{
+					ID:            practiceTask,
+					TaskVersionID: practiceVersion,
+					TopicID:       &topic,
+					Status:        "published",
+					TaskType:      "single_choice",
+					Difficulty:    "easy",
+					Title:         "Public",
+				}, tasks.TaskSummary{
+					ID:            catalogStatusDraft,
+					TaskVersionID: "version",
+					TopicID:       &topic,
+					Status:        catalogStatusDraft,
+				})
 			}
-			write(tasks.TaskList{Items: items, Limit: limit, Offset: offset})
+			write(tasks.TaskList{
+				Items:  items,
+				Limit:  limit,
+				Offset: offset,
+			})
 		case r.URL.Path == submissionsPath:
 			if r.Header.Get("X-User-ID") != practiceUser || r.URL.Query().Get("task_id") != "" {
 				t.Error("history must belong to verified user across tasks")
@@ -202,16 +288,49 @@ func (f *practiceFixture) resolver(t *testing.T) *queryResolver {
 			items := []tasks.Submission{}
 			if f.historyCount > 0 {
 				for i := offset; i < offset+limit && i < f.historyCount; i++ {
-					items = append(items, tasks.Submission{UserID: practiceUser, TaskID: fmt.Sprintf("choice-%d", i), TaskVersionID: "version", Correct: true, Verdict: verdictAccepted, CreatedAt: "2026-11-08T12:00:00Z"})
+					items = append(items, tasks.Submission{
+						UserID:        practiceUser,
+						TaskID:        fmt.Sprintf("choice-%d", i),
+						TaskVersionID: "version",
+						Correct:       true,
+						Verdict:       verdictAccepted,
+						CreatedAt:     "2026-11-08T12:00:00Z",
+					})
 				}
 			} else if offset == 0 {
 				items = []tasks.Submission{
-					{UserID: practiceUser, TaskID: practiceTask, TaskVersionID: practiceVersion, Correct: false, Verdict: "wrong_answer", CreatedAt: "2026-11-08T12:00:00Z", CorrectOptionIDs: []string{"secret-answer"}},
-					{UserID: practiceUser, TaskID: practiceTask, TaskVersionID: practiceVersion, Correct: true, Verdict: verdictAccepted, CreatedAt: "2026-11-07T12:00:00Z"},
-					{UserID: "other-user", TaskID: "foreign", TaskVersionID: "version", Correct: true, Verdict: verdictAccepted, CreatedAt: "2026-11-08T12:00:00Z"},
+					{
+						UserID:           practiceUser,
+						TaskID:           practiceTask,
+						TaskVersionID:    practiceVersion,
+						Correct:          false,
+						Verdict:          "wrong_answer",
+						CreatedAt:        "2026-11-08T12:00:00Z",
+						CorrectOptionIDs: []string{"secret-answer"},
+					},
+					{
+						UserID:        practiceUser,
+						TaskID:        practiceTask,
+						TaskVersionID: practiceVersion,
+						Correct:       true,
+						Verdict:       verdictAccepted,
+						CreatedAt:     "2026-11-07T12:00:00Z",
+					},
+					{
+						UserID:        "other-user",
+						TaskID:        "foreign",
+						TaskVersionID: "version",
+						Correct:       true,
+						Verdict:       verdictAccepted,
+						CreatedAt:     "2026-11-08T12:00:00Z",
+					},
 				}
 			}
-			write(tasks.SubmissionList{Items: items, Limit: limit, Offset: offset})
+			write(tasks.SubmissionList{
+				Items:  items,
+				Limit:  limit,
+				Offset: offset,
+			})
 		case r.URL.Path == "/v1/me/code-submissions":
 			if r.Header.Get("X-User-ID") != practiceUser || r.URL.Query().Get("task_id") != "" {
 				t.Error("code history must belong to verified user across tasks")
@@ -222,20 +341,60 @@ func (f *practiceFixture) resolver(t *testing.T) *queryResolver {
 			if f.historyCount > 0 {
 				for i := offset; i < offset+limit && i < f.historyCount; i++ {
 					verdict := verdictAccepted
-					items = append(items, tasks.CodeSubmission{RunMode: runModeGraded, UserID: practiceUser, TaskID: fmt.Sprintf("code-%d", i), TaskVersionID: "version", Status: "completed", Verdict: &verdict, CreatedAt: "2026-11-08T12:00:00Z"})
+					items = append(items, tasks.CodeSubmission{
+						RunMode:       runModeGraded,
+						UserID:        practiceUser,
+						TaskID:        fmt.Sprintf("code-%d", i),
+						TaskVersionID: "version",
+						Status:        "completed",
+						Verdict:       &verdict,
+						CreatedAt:     "2026-11-08T12:00:00Z",
+					})
 				}
 			} else if offset == 0 {
 				for i, verdict := range []string{verdictAccepted, "wrong_answer", "infrastructure_error", "checker_error", "canceled"} {
 					v := verdict
-					items = append(items, tasks.CodeSubmission{RunMode: runModeGraded, UserID: practiceUser, TaskID: fmt.Sprintf("code-%d", i), TaskVersionID: "version", Status: "completed", Verdict: &v, CreatedAt: "2026-11-08T12:00:00Z", SourceFileName: "secret-source", Execution: &tasks.ExecutionPhaseResult{Stdout: "secret-output"}})
+					items = append(items, tasks.CodeSubmission{
+						RunMode:        runModeGraded,
+						UserID:         practiceUser,
+						TaskID:         fmt.Sprintf("code-%d", i),
+						TaskVersionID:  "version",
+						Status:         "completed",
+						Verdict:        &v,
+						CreatedAt:      "2026-11-08T12:00:00Z",
+						SourceFileName: "secret-source",
+						Execution: &tasks.ExecutionPhaseResult{
+							Stdout: "secret-output",
+						},
+					})
 				}
 				v := verdictAccepted
 				for _, mode := range []string{"samples", ""} {
-					items = append(items, tasks.CodeSubmission{RunMode: mode, UserID: practiceUser, TaskID: "sample-must-not-be-evidence", TaskVersionID: "version", Status: "completed", Verdict: &v, CreatedAt: "2026-11-08T12:00:00Z"})
+					items = append(items, tasks.CodeSubmission{
+						RunMode:       mode,
+						UserID:        practiceUser,
+						TaskID:        "sample-must-not-be-evidence",
+						TaskVersionID: "version",
+						Status:        "completed",
+						Verdict:       &v,
+						CreatedAt:     "2026-11-08T12:00:00Z",
+					})
 				}
-				items = append(items, tasks.CodeSubmission{RunMode: runModeGraded, UserID: practiceUser, TaskID: "queued", TaskVersionID: "version", Status: "queued", Verdict: &v, CreatedAt: "2026-11-08T12:00:00Z"})
+				items = append(items, tasks.CodeSubmission{
+					RunMode:       runModeGraded,
+					UserID:        practiceUser,
+					TaskID:        "queued",
+					TaskVersionID: "version",
+					Status:        "queued",
+					Verdict:       &v,
+					CreatedAt:     "2026-11-08T12:00:00Z",
+				})
 			}
-			write(tasks.CodeSubmissionList{Items: items, Limit: limit, Offset: offset})
+			write(tasks.CodeSubmissionList{
+				Items:  items,
+				Limit:  limit,
+				Offset: offset,
+			})
 		default:
 			t.Errorf("unexpected upstream %s", r.URL)
 			w.WriteHeader(404)
@@ -244,7 +403,11 @@ func (f *practiceFixture) resolver(t *testing.T) *queryResolver {
 	t.Cleanup(upstream.Close)
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 
-	return &queryResolver{&Resolver{Catalog: entities.New(upstream.URL, time.Second, log), Tasks: tasks.New(upstream.URL, time.Second, log), Recommendations: recommendations.New(upstream.URL, "service-token", time.Second, log)}}
+	return &queryResolver{&Resolver{
+		Catalog:         entities.New(upstream.URL, time.Second, log),
+		Tasks:           tasks.New(upstream.URL, time.Second, log),
+		Recommendations: recommendations.New(upstream.URL, "service-token", time.Second, log),
+	}}
 }
 
 func TestSavedPracticeGoalLifecycle(t *testing.T) {
@@ -292,7 +455,14 @@ func TestSavedPracticeGoalValidatesBeforeStorage(t *testing.T) {
 func TestSavedPracticeGoalShowsDeletedTopicForRepair(t *testing.T) {
 	t.Parallel()
 
-	f := &practiceFixture{missingTopic: true, goal: &recommendations.Goal{TopicIDs: []string{practiceTopic}, Minutes: 60, Revision: 1}}
+	f := &practiceFixture{
+		missingTopic: true,
+		goal: &recommendations.Goal{
+			TopicIDs: []string{practiceTopic},
+			Minutes:  60,
+			Revision: 1,
+		},
+	}
 	r := f.resolver(t)
 	goal, err := r.MyPracticeGoal(practiceContext())
 	if err != nil || goal == nil || len(goal.Topics) != 1 || goal.Topics[0].Status != "archived" {
@@ -359,7 +529,9 @@ func TestPracticePlanDependencyFailureDoesNotBecomeColdStart(t *testing.T) {
 		t.Run(path, func(t *testing.T) {
 			t.Parallel()
 
-			f := &practiceFixture{failPath: path}
+			f := &practiceFixture{
+				failPath: path,
+			}
 			r := f.resolver(t)
 			plan, err := r.PracticePlan(practiceContext(), []string{practiceTopic}, 60, nil, nil)
 			code, message := errorCodeAndMessage(err)
@@ -376,7 +548,13 @@ func TestPracticePlanDependencyFailureDoesNotBecomeColdStart(t *testing.T) {
 func TestPracticePlanRejectsInactiveCyclicOrIncompleteGraph(t *testing.T) {
 	t.Parallel()
 
-	for _, f := range []*practiceFixture{{inactive: true}, {cycle: true}, {manyTopics: true}} {
+	for _, f := range []*practiceFixture{{
+		inactive: true,
+	}, {
+		cycle: true,
+	}, {
+		manyTopics: true,
+	}} {
 		r := f.resolver(t)
 		_, err := r.PracticePlan(practiceContext(), []string{practiceTopic}, 60, nil, nil)
 		code, _ := errorCodeAndMessage(err)
@@ -389,7 +567,10 @@ func TestPracticePlanRejectsInactiveCyclicOrIncompleteGraph(t *testing.T) {
 func TestPracticePlanPaginatesAllTopicsAndCapsEachHistory(t *testing.T) {
 	t.Parallel()
 
-	f := &practiceFixture{taskCount: 1200, historyCount: 1001}
+	f := &practiceFixture{
+		taskCount:    1200,
+		historyCount: 1001,
+	}
 	r := f.resolver(t)
 	plan, err := r.PracticePlan(practiceContext(), []string{practiceTopic, practiceBase}, 240, nil, nil)
 	if err != nil {
@@ -409,7 +590,9 @@ func TestPracticePlanPaginatesAllTopicsAndCapsEachHistory(t *testing.T) {
 func TestPracticePlanExactHistoryBoundIsNotTruncated(t *testing.T) {
 	t.Parallel()
 
-	f := &practiceFixture{historyCount: 1000}
+	f := &practiceFixture{
+		historyCount: 1000,
+	}
 	r := f.resolver(t)
 	_, err := r.PracticePlan(practiceContext(), []string{practiceTopic}, 60, nil, nil)
 	if err != nil {

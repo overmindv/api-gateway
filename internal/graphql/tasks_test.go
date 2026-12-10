@@ -35,7 +35,11 @@ type tasksServiceStub struct {
 func (s *tasksServiceStub) ListPublished(_ context.Context, filter tasks.TaskFilter) (tasks.TaskList, error) {
 	s.filter = filter
 
-	return tasks.TaskList{Items: []tasks.TaskSummary{sampleTaskSummary()}, Limit: filter.Limit, Offset: filter.Offset}, nil
+	return tasks.TaskList{
+		Items:  []tasks.TaskSummary{sampleTaskSummary()},
+		Limit:  filter.Limit,
+		Offset: filter.Offset,
+	}, nil
 }
 
 // GetPublished возвращает публичную задачу без правильных ответов.
@@ -50,7 +54,11 @@ func (s *tasksServiceStub) ListAdmin(_ context.Context, filter tasks.TaskFilter,
 	s.filter = filter
 	s.actor = actor
 
-	return tasks.TaskList{Items: []tasks.TaskSummary{sampleTaskSummary()}, Limit: filter.Limit, Offset: filter.Offset}, nil
+	return tasks.TaskList{
+		Items:  []tasks.TaskSummary{sampleTaskSummary()},
+		Limit:  filter.Limit,
+		Offset: filter.Offset,
+	}, nil
 }
 
 // GetAdmin возвращает полную административную задачу.
@@ -126,7 +134,11 @@ func (s *tasksServiceStub) ListMySubmissions(_ context.Context, taskID *string, 
 	s.filter.Offset = offset
 	s.actor = actor
 
-	return tasks.SubmissionList{Items: []tasks.Submission{sampleUpstreamSubmission()}, Limit: limit, Offset: offset}, nil
+	return tasks.SubmissionList{
+		Items:  []tasks.Submission{sampleUpstreamSubmission()},
+		Limit:  limit,
+		Offset: offset,
+	}, nil
 }
 
 // SubmitCode сохраняет файл программного решения.
@@ -173,7 +185,11 @@ func TestITTaskPublicQueries(t *testing.T) {
 	t.Parallel()
 
 	stub := &tasksServiceStub{}
-	resolver := &queryResolver{Resolver: &Resolver{Tasks: stub}}
+	resolver := &queryResolver{
+		Resolver: &Resolver{
+			Tasks: stub,
+		},
+	}
 	difficulty := model.ITTaskDifficultyMedium
 	limit, offset := 12, 3
 	list, err := resolver.ItTasks(context.Background(), &model.ITTaskFilter{
@@ -202,9 +218,15 @@ func TestITTaskAdminMutations(t *testing.T) {
 	t.Parallel()
 
 	stub := &tasksServiceStub{}
-	root := &Resolver{Tasks: stub}
-	resolver := &mutationResolver{Resolver: root}
-	query := &queryResolver{Resolver: root}
+	root := &Resolver{
+		Tasks: stub,
+	}
+	resolver := &mutationResolver{
+		Resolver: root,
+	}
+	query := &queryResolver{
+		Resolver: root,
+	}
 	if _, err := resolver.CreateITTask(context.Background(), sampleGraphQLTaskInput()); !errors.Is(err, apperror.ErrUnauthenticated) {
 		t.Fatalf("expected unauthenticated, got %v", err)
 	}
@@ -213,7 +235,9 @@ func TestITTaskAdminMutations(t *testing.T) {
 	}
 	ctx := tasksContext("admin-id", []string{"admin"})
 	status := model.ITTaskStatusDraft
-	adminList, err := query.AdminITTasks(ctx, &model.ITAdminTaskFilter{Status: &status}, nil)
+	adminList, err := query.AdminITTasks(ctx, &model.ITAdminTaskFilter{
+		Status: &status,
+	}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -254,9 +278,15 @@ func TestITTaskSubmissionQueries(t *testing.T) {
 	t.Parallel()
 
 	stub := &tasksServiceStub{}
-	root := &Resolver{Tasks: stub}
-	query := &queryResolver{Resolver: root}
-	mutation := &mutationResolver{Resolver: root}
+	root := &Resolver{
+		Tasks: stub,
+	}
+	query := &queryResolver{
+		Resolver: root,
+	}
+	mutation := &mutationResolver{
+		Resolver: root,
+	}
 	ctx := tasksContext(testUserID, []string{"student"})
 	result, err := mutation.SubmitITTaskAnswer(ctx, "task-id", model.ITSubmissionInput{
 		TaskVersionID:     "version-id",
@@ -273,7 +303,9 @@ func TestITTaskSubmissionQueries(t *testing.T) {
 		t.Fatal(submissionErr)
 	}
 	limit := 7
-	history, err := query.MyITSubmissions(ctx, &stub.taskID, &model.PaginationInput{Limit: &limit})
+	history, err := query.MyITSubmissions(ctx, &stub.taskID, &model.PaginationInput{
+		Limit: &limit,
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -287,9 +319,15 @@ func TestITTaskCodeSubmissionQueries(t *testing.T) {
 	t.Parallel()
 
 	stub := &tasksServiceStub{}
-	root := &Resolver{Tasks: stub}
-	query := &queryResolver{Resolver: root}
-	mutation := &mutationResolver{Resolver: root}
+	root := &Resolver{
+		Tasks: stub,
+	}
+	query := &queryResolver{
+		Resolver: root,
+	}
+	mutation := &mutationResolver{
+		Resolver: root,
+	}
 	ctx := tasksContext(testUserID, []string{"student"})
 	result, err := mutation.SubmitITTaskCode(ctx, "task-id", model.ITCodeSubmissionInput{
 		TaskVersionID:  "version-id",
@@ -326,7 +364,9 @@ func TestITTaskCodeSubmissionQueries(t *testing.T) {
 	}
 
 	limit := 8
-	history, err := query.MyITCodeSubmissions(ctx, &stub.taskID, &model.PaginationInput{Limit: &limit})
+	history, err := query.MyITCodeSubmissions(ctx, &stub.taskID, &model.PaginationInput{
+		Limit: &limit,
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -439,8 +479,14 @@ func sampleGraphQLTaskInput() model.ITTaskInput {
 		TaskType:   model.ITTaskTypeSingleChoice,
 		Difficulty: nil,
 		Options: []*model.ITTaskOptionInput{
-			{Text: "A", IsCorrect: true},
-			{Text: "B", IsCorrect: false},
+			{
+				Text:      "A",
+				IsCorrect: true,
+			},
+			{
+				Text:      "B",
+				IsCorrect: false,
+			},
 		},
 	}
 }
@@ -558,9 +604,21 @@ func TestTaskEstimateDistinguishesOmittedAndClearedValues(t *testing.T) {
 		wantJSON string
 		hasField bool
 	}{
-		{name: "preserve"},
-		{name: "clear", estimate: `,"estimatedMinutes":null`, wantJSON: "null", hasField: true},
-		{name: "update", estimate: `,"estimatedMinutes":10`, wantJSON: "10", hasField: true},
+		{
+			name: "preserve",
+		},
+		{
+			name:     "clear",
+			estimate: `,"estimatedMinutes":null`,
+			wantJSON: "null",
+			hasField: true,
+		},
+		{
+			name:     "update",
+			estimate: `,"estimatedMinutes":10`,
+			wantJSON: "10",
+			hasField: true,
+		},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()

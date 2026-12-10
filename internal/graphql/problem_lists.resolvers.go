@@ -28,7 +28,11 @@ func (r *queryResolver) ProblemLists(ctx context.Context, pagination *model.Pagi
 		result = append(result, problemListSummaryModel(item))
 	}
 
-	return &model.ProblemListPage{Items: result, Limit: items.Limit, Offset: items.Offset}, nil
+	return &model.ProblemListPage{
+		Items:  result,
+		Limit:  items.Limit,
+		Offset: items.Offset,
+	}, nil
 }
 
 // ProblemList возвращает детали подборки вместе с опубликованными задачами.
@@ -48,8 +52,14 @@ func (r *queryResolver) ProblemList(ctx context.Context, id string) (*model.Prob
 // problemListSummaryModel преобразует журнальный элемент tasks в GraphQL-модель.
 func problemListSummaryModel(item tasks.ProblemListSummary) *model.ProblemList {
 	return &model.ProblemList{
-		ID: item.ID, Name: item.Name, SourceID: item.SourceID, SourceURL: item.SourceURL,
-		Truncated: item.Truncated, MemberCount: item.MemberCount, CreatedAt: item.CreatedAt, UpdatedAt: item.UpdatedAt,
+		ID:          item.ID,
+		Name:        item.Name,
+		SourceID:    item.SourceID,
+		SourceURL:   item.SourceURL,
+		Truncated:   item.Truncated,
+		MemberCount: item.MemberCount,
+		CreatedAt:   item.CreatedAt,
+		UpdatedAt:   item.UpdatedAt,
 	}
 }
 

@@ -28,17 +28,29 @@ func (m avatarMedia) ResolvePublicFiles(context.Context, []string, []string) ([]
 }
 
 func (m avatarMedia) DownloadURL(context.Context, string, string, media.Actor) (media.Download, error) {
-	return media.Download{URL: "https://media.invalid/signed"}, nil
+	return media.Download{
+		URL: "https://media.invalid/signed",
+	}, nil
 }
 
 func TestAvatarUsesOnlyPreviews(t *testing.T) {
 	t.Parallel()
 
 	const preview = "preview"
-	resolver := Resolver{Media: avatarMedia{files: []media.PublicFile{
-		{FileID: "small", URLs: map[string]string{"w128": preview}},
-		{FileID: "legacy", URLs: map[string]string{"original": "original"}},
-	}}}
+	resolver := Resolver{
+		Media: avatarMedia{
+			files: []media.PublicFile{
+				{
+					FileID: "small",
+					URLs:   map[string]string{"w128": preview},
+				},
+				{
+					FileID: "legacy",
+					URLs:   map[string]string{"original": "original"},
+				},
+			},
+		},
+	}
 	got := resolver.resolveAvatars(context.Background(), []string{"small", "legacy"})
 	if avatar := got["small"]; avatar == nil || avatar.SmallURL != preview || avatar.MediumURL != preview {
 		t.Error("one small preview should serve both sizes")
@@ -54,16 +66,21 @@ type avatarUsers struct {
 }
 
 func (u avatarUsers) GetPublicUser(_ context.Context, id string) (*users.PublicUser, error) {
-	return &users.PublicUser{ID: id, AvatarFileID: &u.fileID}, nil
+	return &users.PublicUser{
+		ID:           id,
+		AvatarFileID: &u.fileID,
+	}, nil
 }
 
 func TestGraphQLMediaDelivery(t *testing.T) {
 	t.Parallel()
 
-	client := avatarMedia{files: []media.PublicFile{{
-		FileID: "small",
-		URLs:   map[string]string{"w128": "https://media.invalid/preview.webp"},
-	}}}
+	client := avatarMedia{
+		files: []media.PublicFile{{
+			FileID: "small",
+			URLs:   map[string]string{"w128": "https://media.invalid/preview.webp"},
+		}},
+	}
 	got := queryMediaProfile(t, client, "small")
 	if got.SmallURL != "https://media.invalid/preview.webp" || got.SmallURL != got.MediumURL {
 		t.Errorf("expected the available preview for both sizes: %+v", got)
@@ -102,10 +119,15 @@ func queryMediaProfile(t *testing.T, client media.Service, fileID string) model.
 	if err != nil {
 		t.Fatal(err)
 	}
-	handler := HandlerWithMedia(avatarUsers{fileID: fileID}, nil, nil, nil, client, slog.Default())
+	handler := HandlerWithMedia(avatarUsers{
+		fileID: fileID,
+	}, nil, nil, nil, client, slog.Default())
 	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/graphql", bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
-	req = req.WithContext(middleware.ContextWithAuth(req.Context(), middleware.AuthInfo{UserID: owner, Token: "fixture"}))
+	req = req.WithContext(middleware.ContextWithAuth(req.Context(), middleware.AuthInfo{
+		UserID: owner,
+		Token:  "fixture",
+	}))
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, req)
 	if response.Code != http.StatusOK || response.Header().Get("Cache-Control") != "no-store" {

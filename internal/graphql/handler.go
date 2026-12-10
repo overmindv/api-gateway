@@ -71,20 +71,22 @@ func HandlerWithRecommendationsAndMetrics(users users.UserService, catalog entit
 	if service, ok := tasksSvc.(tasks.CandidateService); ok {
 		candidates = service
 	}
-	server := handler.New(costSchema{generated.NewExecutableSchema(generated.Config{Resolvers: &Resolver{
-		Content:         opts.Content,
-		Rating:          opts.Rating,
-		Users:           users,
-		Catalog:         catalog,
-		Tasks:           tasksSvc,
-		Candidates:      candidates,
-		TaskHunter:      taskHunter,
-		Media:           mediaSvc,
-		Feed:            feedSvc,
-		Recommendations: recommendationsSvc,
-		Log:             log,
-		Metrics:         metrics,
-	}})})
+	server := handler.New(costSchema{generated.NewExecutableSchema(generated.Config{
+		Resolvers: &Resolver{
+			Content:         opts.Content,
+			Rating:          opts.Rating,
+			Users:           users,
+			Catalog:         catalog,
+			Tasks:           tasksSvc,
+			Candidates:      candidates,
+			TaskHunter:      taskHunter,
+			Media:           mediaSvc,
+			Feed:            feedSvc,
+			Recommendations: recommendationsSvc,
+			Log:             log,
+			Metrics:         metrics,
+		},
+	})})
 	server.AddTransport(transport.Options{})
 	server.AddTransport(transport.POST{})
 	server.AddTransport(transport.MultipartForm{

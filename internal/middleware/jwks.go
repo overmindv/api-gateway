@@ -23,12 +23,13 @@ var jwksKeyID = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,64}$`)
 const httpsScheme = "https"
 
 type jwksCache struct {
-	mu                   sync.Mutex
-	url                  string
-	client               *http.Client
-	now                  func() time.Time
-	keys                 map[string]ed25519.PublicKey
-	expires, timeAttempt time.Time
+	mu          sync.Mutex
+	url         string
+	client      *http.Client
+	now         func() time.Time
+	keys        map[string]ed25519.PublicKey
+	expires     time.Time
+	timeAttempt time.Time
 }
 
 func NewJWKSAuthenticator(address, issuer, audience, legacySecret string, legacyUntil time.Time) (*JWTAuthenticator, error) {
@@ -49,7 +50,14 @@ func NewJWKSAuthenticator(address, issuer, audience, legacySecret string, legacy
 	}
 	a := NewJWTAuthenticator(legacySecret, issuer)
 	a.audience, a.legacyUntil = audience, legacyUntil
-	a.jwks = &jwksCache{url: address, now: func() time.Time { return a.now() }, client: &http.Client{Timeout: 2 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
+	a.jwks = &jwksCache{
+		url: address,
+		now: func() time.Time { return a.now() },
+		client: &http.Client{
+			Timeout:       2 * time.Second,
+			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+		},
+	}
 
 	return a, nil
 }

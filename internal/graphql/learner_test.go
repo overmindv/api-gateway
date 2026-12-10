@@ -130,7 +130,10 @@ func learnerGraphQLRequest(t *testing.T, handler http.Handler, body, actor strin
 	t.Helper()
 	req := httptest.NewRequest(http.MethodPost, "/graphql", bytes.NewBufferString(body))
 	req.Header.Set("Content-Type", "application/json")
-	req = req.WithContext(middleware.ContextWithAuth(context.Background(), middleware.AuthInfo{UserID: actor, Token: "jwt"}))
+	req = req.WithContext(middleware.ContextWithAuth(context.Background(), middleware.AuthInfo{
+		UserID: actor,
+		Token:  "jwt",
+	}))
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, req)
 

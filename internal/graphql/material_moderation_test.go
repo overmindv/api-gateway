@@ -42,7 +42,9 @@ func (materialRPCFixture) RestorePublishedRevision(ctx context.Context, req *pb.
 	revision.ContentItemId = materialFixtureID
 	revision.RestoredFromRevisionId = olderPublication
 
-	return &pb.RestorePublishedRevisionResponse{Revision: revision}, nil
+	return &pb.RestorePublishedRevisionResponse{
+		Revision: revision,
+	}, nil
 }
 
 func (materialRPCFixture) GetMaterialModeration(_ context.Context, req *pb.GetMaterialModerationRequest) (*pb.GetMaterialModerationResponse, error) {
@@ -50,7 +52,9 @@ func (materialRPCFixture) GetMaterialModeration(_ context.Context, req *pb.GetMa
 		return nil, status.Error(codes.NotFound, proposalDetail)
 	}
 
-	return &pb.GetMaterialModerationResponse{State: moderationFixtureState(false)}, nil
+	return &pb.GetMaterialModerationResponse{
+		State: moderationFixtureState(false),
+	}, nil
 }
 
 func (materialRPCFixture) SetMaterialModeration(_ context.Context, req *pb.SetMaterialModerationRequest) (*pb.SetMaterialModerationResponse, error) {
@@ -64,11 +68,18 @@ func (materialRPCFixture) SetMaterialModeration(_ context.Context, req *pb.SetMa
 	state := moderationFixtureState(req.GetAction() == pb.MaterialModerationAction_MATERIAL_MODERATION_ACTION_HIDE)
 	state.Version++
 
-	return &pb.SetMaterialModerationResponse{State: state}, nil
+	return &pb.SetMaterialModerationResponse{
+		State: state,
+	}, nil
 }
 
 func moderationFixtureState(hidden bool) *pb.MaterialModerationState {
-	return &pb.MaterialModerationState{MaterialId: materialFixtureID, PublishedRevisionId: materialPublishedID, Version: reviewThreadID, Hidden: hidden}
+	return &pb.MaterialModerationState{
+		MaterialId:          materialFixtureID,
+		PublishedRevisionId: materialPublishedID,
+		Version:             reviewThreadID,
+		Hidden:              hidden,
+	}
 }
 
 type moderatorAuthority struct {
@@ -82,7 +93,11 @@ func (s *moderatorAuthority) CheckSession(context.Context, string) (middleware.S
 	if s.revoked.Load() {
 		return middleware.SessionState{}, apperror.ErrUnauthenticated
 	}
-	state := middleware.SessionState{UserID: materialReader, SessionID: moderatorSession, ExpiresAt: time.Now().Add(time.Minute)}
+	state := middleware.SessionState{
+		UserID:    materialReader,
+		SessionID: moderatorSession,
+		ExpiresAt: time.Now().Add(time.Minute),
+	}
 	if s.admin.Load() {
 		state.Roles = []string{"admin"}
 	}
@@ -124,7 +139,9 @@ func newModerationGateway(t *testing.T, authority *moderatorAuthority, moderatio
 		auth.SetSessionVerifier(authority)
 	}
 	log := slog.New(slog.DiscardHandler)
-	api := HandlerWithRecommendationsAndMetrics(nil, nil, nil, nil, nil, nil, nil, log, nil, HandlerOptions{Content: client})
+	api := HandlerWithRecommendationsAndMetrics(nil, nil, nil, nil, nil, nil, nil, log, nil, HandlerOptions{
+		Content: client,
+	})
 
 	return middleware.RequestIDMiddleware(middleware.JWT(auth, api))
 }
