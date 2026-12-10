@@ -112,16 +112,23 @@ func tasksInput(input model.ITTaskInput) tasks.TaskInput {
 		difficulty = input.Difficulty.String()
 	}
 
+	// Отсутствующее поле сохраняет оценку при обновлении, null убирает её.
+	var estimatedMinutes **int
+	if minutes, set := input.EstimatedMinutes.ValueOK(); set {
+		estimatedMinutes = &minutes
+	}
+
 	return tasks.TaskInput{
-		TopicID:     input.TopicID,
-		Title:       input.Title,
-		Statement:   input.Statement,
-		TaskType:    input.TaskType.String(),
-		Difficulty:  difficulty,
-		Options:     options,
-		Tags:        input.Tags,
-		Examples:    examples,
-		Constraints: input.Constraints,
+		EstimatedMinutes: estimatedMinutes,
+		TopicID:          input.TopicID,
+		Title:            input.Title,
+		Statement:        input.Statement,
+		TaskType:         input.TaskType.String(),
+		Difficulty:       difficulty,
+		Options:          options,
+		Tags:             input.Tags,
+		Examples:         examples,
+		Constraints:      input.Constraints,
 	}
 }
 
@@ -185,22 +192,23 @@ func taskModel(item tasks.Task) *model.ITTask {
 	}
 
 	return &model.ITTask{
-		ID:            item.ID,
-		Status:        model.ITTaskStatus(item.Status),
-		TaskVersionID: item.TaskVersionID,
-		VersionNumber: item.VersionNumber,
-		TopicID:       item.TopicID,
-		Title:         item.Title,
-		Statement:     item.Statement,
-		TaskType:      model.ITTaskType(item.TaskType),
-		Difficulty:    model.ITTaskDifficulty(item.Difficulty),
-		Options:       options,
-		Tags:          item.Tags,
-		Examples:      examples,
-		Constraints:   item.Constraints,
-		Source:        source,
-		CreatedAt:     item.CreatedAt,
-		UpdatedAt:     item.UpdatedAt,
+		ID:               item.ID,
+		Status:           model.ITTaskStatus(item.Status),
+		TaskVersionID:    item.TaskVersionID,
+		VersionNumber:    item.VersionNumber,
+		TopicID:          item.TopicID,
+		Title:            item.Title,
+		Statement:        item.Statement,
+		TaskType:         model.ITTaskType(item.TaskType),
+		Difficulty:       model.ITTaskDifficulty(item.Difficulty),
+		EstimatedMinutes: item.EstimatedMinutes,
+		Options:          options,
+		Tags:             item.Tags,
+		Examples:         examples,
+		Constraints:      item.Constraints,
+		Source:           source,
+		CreatedAt:        item.CreatedAt,
+		UpdatedAt:        item.UpdatedAt,
 	}
 }
 

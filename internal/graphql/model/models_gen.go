@@ -298,22 +298,23 @@ type ITSubmissionList struct {
 }
 
 type ITTask struct {
-	ID            string           `json:"id"`
-	Status        ITTaskStatus     `json:"status"`
-	TaskVersionID string           `json:"taskVersionId"`
-	VersionNumber int              `json:"versionNumber"`
-	TopicID       *string          `json:"topicId,omitempty"`
-	Title         string           `json:"title"`
-	Statement     string           `json:"statement"`
-	TaskType      ITTaskType       `json:"taskType"`
-	Difficulty    ITTaskDifficulty `json:"difficulty"`
-	Options       []*ITTaskOption  `json:"options"`
-	Tags          []string         `json:"tags"`
-	Examples      []*ITTaskExample `json:"examples"`
-	Constraints   []string         `json:"constraints"`
-	Source        *ITTaskSource    `json:"source,omitempty"`
-	CreatedAt     string           `json:"createdAt"`
-	UpdatedAt     string           `json:"updatedAt"`
+	ID               string           `json:"id"`
+	Status           ITTaskStatus     `json:"status"`
+	TaskVersionID    string           `json:"taskVersionId"`
+	VersionNumber    int              `json:"versionNumber"`
+	TopicID          *string          `json:"topicId,omitempty"`
+	Title            string           `json:"title"`
+	Statement        string           `json:"statement"`
+	TaskType         ITTaskType       `json:"taskType"`
+	Difficulty       ITTaskDifficulty `json:"difficulty"`
+	EstimatedMinutes *int             `json:"estimatedMinutes,omitempty"`
+	Options          []*ITTaskOption  `json:"options"`
+	Tags             []string         `json:"tags"`
+	Examples         []*ITTaskExample `json:"examples"`
+	Constraints      []string         `json:"constraints"`
+	Source           *ITTaskSource    `json:"source,omitempty"`
+	CreatedAt        string           `json:"createdAt"`
+	UpdatedAt        string           `json:"updatedAt"`
 }
 
 type ITTaskExample struct {
@@ -336,15 +337,16 @@ type ITTaskFilter struct {
 }
 
 type ITTaskInput struct {
-	TopicID     *string               `json:"topicId,omitempty"`
-	Title       string                `json:"title"`
-	Statement   string                `json:"statement"`
-	TaskType    ITTaskType            `json:"taskType"`
-	Difficulty  *ITTaskDifficulty     `json:"difficulty,omitempty"`
-	Options     []*ITTaskOptionInput  `json:"options"`
-	Tags        []string              `json:"tags,omitempty"`
-	Examples    []*ITTaskExampleInput `json:"examples,omitempty"`
-	Constraints []string              `json:"constraints,omitempty"`
+	TopicID          *string                 `json:"topicId,omitempty"`
+	Title            string                  `json:"title"`
+	Statement        string                  `json:"statement"`
+	TaskType         ITTaskType              `json:"taskType"`
+	Difficulty       *ITTaskDifficulty       `json:"difficulty,omitempty"`
+	EstimatedMinutes graphql.Omittable[*int] `json:"estimatedMinutes,omitempty"`
+	Options          []*ITTaskOptionInput    `json:"options"`
+	Tags             []string                `json:"tags,omitempty"`
+	Examples         []*ITTaskExampleInput   `json:"examples,omitempty"`
+	Constraints      []string                `json:"constraints,omitempty"`
 }
 
 type ITTaskList struct {
