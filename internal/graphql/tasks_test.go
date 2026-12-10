@@ -563,6 +563,7 @@ func TestTaskEstimateDistinguishesOmittedAndClearedValues(t *testing.T) {
 		{name: "update", estimate: `,"estimatedMinutes":10`, wantJSON: "10", hasField: true},
 	} {
 		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
 			service := &tasksServiceStub{}
 			handler := Handler(nil, nil, service, slog.New(slog.NewTextHandler(io.Discard, nil)))
 			input := json.RawMessage(`{"title":"Test","statement":"Choose one","taskType":"single_choice","options":[]` + test.estimate + `}`)
