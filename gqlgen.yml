@@ -16,5 +16,9 @@ resolver:
   preserve_resolver: true
 autobind: []
 models:
+  ITTaskInput:
+    fields:
+      estimatedMinutes:
+        omittable: true
   Int64:
     model: github.com/99designs/gqlgen/graphql.Int64

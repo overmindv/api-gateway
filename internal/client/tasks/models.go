@@ -37,16 +37,17 @@ type TaskOptionInput struct {
 }
 
 type TaskInput struct {
-	TopicID     *string           `json:"topic_id"`
-	Title       string            `json:"title"`
-	Statement   string            `json:"statement"`
-	TaskType    string            `json:"task_type"`
-	Difficulty  string            `json:"difficulty"`
-	Options     []TaskOptionInput `json:"options"`
-	Tags        []string          `json:"tags"`
-	Examples    []TaskExample     `json:"examples"`
-	Constraints []string          `json:"constraints"`
-	Source      *TaskSource       `json:"source,omitempty"`
+	TopicID          *string           `json:"topic_id"`
+	Title            string            `json:"title"`
+	Statement        string            `json:"statement"`
+	TaskType         string            `json:"task_type"`
+	EstimatedMinutes **int             `json:"estimated_minutes,omitempty"`
+	Difficulty       string            `json:"difficulty"`
+	Options          []TaskOptionInput `json:"options"`
+	Tags             []string          `json:"tags"`
+	Examples         []TaskExample     `json:"examples"`
+	Constraints      []string          `json:"constraints"`
+	Source           *TaskSource       `json:"source,omitempty"`
 }
 
 type TaskExample struct {
@@ -70,22 +71,23 @@ type TaskOption struct {
 }
 
 type Task struct {
-	ID            string        `json:"id"`
-	Status        string        `json:"status"`
-	TaskVersionID string        `json:"task_version_id"`
-	VersionNumber int           `json:"version_number"`
-	TopicID       *string       `json:"topic_id"`
-	Title         string        `json:"title"`
-	Statement     string        `json:"statement"`
-	TaskType      string        `json:"task_type"`
-	Difficulty    string        `json:"difficulty"`
-	Options       []TaskOption  `json:"options"`
-	Tags          []string      `json:"tags"`
-	Examples      []TaskExample `json:"examples"`
-	Constraints   []string      `json:"constraints"`
-	Source        *TaskSource   `json:"source"`
-	CreatedAt     string        `json:"created_at"`
-	UpdatedAt     string        `json:"updated_at"`
+	ID               string        `json:"id"`
+	Status           string        `json:"status"`
+	TaskVersionID    string        `json:"task_version_id"`
+	VersionNumber    int           `json:"version_number"`
+	TopicID          *string       `json:"topic_id"`
+	Title            string        `json:"title"`
+	Statement        string        `json:"statement"`
+	TaskType         string        `json:"task_type"`
+	EstimatedMinutes *int          `json:"estimated_minutes"`
+	Difficulty       string        `json:"difficulty"`
+	Options          []TaskOption  `json:"options"`
+	Tags             []string      `json:"tags"`
+	Examples         []TaskExample `json:"examples"`
+	Constraints      []string      `json:"constraints"`
+	Source           *TaskSource   `json:"source"`
+	CreatedAt        string        `json:"created_at"`
+	UpdatedAt        string        `json:"updated_at"`
 }
 
 type CandidateFilter struct {

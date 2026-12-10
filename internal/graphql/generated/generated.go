@@ -210,22 +210,23 @@ type ComplexityRoot struct {
 	}
 
 	ITTask struct {
-		Constraints   func(childComplexity int) int
-		CreatedAt     func(childComplexity int) int
-		Difficulty    func(childComplexity int) int
-		Examples      func(childComplexity int) int
-		ID            func(childComplexity int) int
-		Options       func(childComplexity int) int
-		Source        func(childComplexity int) int
-		Statement     func(childComplexity int) int
-		Status        func(childComplexity int) int
-		Tags          func(childComplexity int) int
-		TaskType      func(childComplexity int) int
-		TaskVersionID func(childComplexity int) int
-		Title         func(childComplexity int) int
-		TopicID       func(childComplexity int) int
-		UpdatedAt     func(childComplexity int) int
-		VersionNumber func(childComplexity int) int
+		Constraints      func(childComplexity int) int
+		CreatedAt        func(childComplexity int) int
+		Difficulty       func(childComplexity int) int
+		EstimatedMinutes func(childComplexity int) int
+		Examples         func(childComplexity int) int
+		ID               func(childComplexity int) int
+		Options          func(childComplexity int) int
+		Source           func(childComplexity int) int
+		Statement        func(childComplexity int) int
+		Status           func(childComplexity int) int
+		Tags             func(childComplexity int) int
+		TaskType         func(childComplexity int) int
+		TaskVersionID    func(childComplexity int) int
+		Title            func(childComplexity int) int
+		TopicID          func(childComplexity int) int
+		UpdatedAt        func(childComplexity int) int
+		VersionNumber    func(childComplexity int) int
 	}
 
 	ITTaskExample struct {
@@ -2215,6 +2216,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.ITTask.Difficulty(childComplexity), true
+	case "ITTask.estimatedMinutes":
+		if e.complexity.ITTask.EstimatedMinutes == nil {
+			break
+		}
+
+		return e.complexity.ITTask.EstimatedMinutes(childComplexity), true
 	case "ITTask.examples":
 		if e.complexity.ITTask.Examples == nil {
 			break
@@ -8097,7 +8104,7 @@ enum ITExecutionVerdict { accepted wrong_answer compilation_error runtime_error 
 type ITTaskOption { id: ID!, text: String!, position: Int!, isCorrect: Boolean }
 type ITTaskExample { input: String!, output: String!, explanation: String! }
 type ITTaskSource { sourceId: String!, sourceName: String!, sourceUrl: String!, publishedAt: String }
-type ITTask { id: ID!, status: ITTaskStatus!, taskVersionId: ID!, versionNumber: Int!, topicId: ID, title: String!, statement: String!, taskType: ITTaskType!, difficulty: ITTaskDifficulty!, options: [ITTaskOption!]!, tags: [String!]!, examples: [ITTaskExample!]!, constraints: [String!]!, source: ITTaskSource, createdAt: String!, updatedAt: String! }
+type ITTask { id: ID!, status: ITTaskStatus!, taskVersionId: ID!, versionNumber: Int!, topicId: ID, title: String!, statement: String!, taskType: ITTaskType!, difficulty: ITTaskDifficulty!, estimatedMinutes: Int, options: [ITTaskOption!]!, tags: [String!]!, examples: [ITTaskExample!]!, constraints: [String!]!, source: ITTaskSource, createdAt: String!, updatedAt: String! }
 type ITTaskSummary { id: ID!, status: ITTaskStatus!, taskVersionId: ID!, versionNumber: Int!, topicId: ID, title: String!, taskType: ITTaskType!, difficulty: ITTaskDifficulty!, createdAt: String!, updatedAt: String! }
 type ITTaskList { items: [ITTaskSummary!]!, limit: Int!, offset: Int! }
 type ITSubmission { taskTitle: String!, id: ID!, userId: ID!, taskId: ID!, taskVersionId: ID!, taskVersionNumber: Int!, selectedOptionIds: [ID!]!, correctOptionIds: [ID!]!, correct: Boolean!, verdict: ITSubmissionVerdict!, taskUpdated: Boolean!, latestTaskVersionId: ID!, latestVersionNumber: Int!, createdAt: String! }
@@ -8157,7 +8164,7 @@ input ITTaskFilter { search: String, taskType: ITTaskType, difficulty: ITTaskDif
 input ITAdminTaskFilter { status: ITTaskStatus, taskType: ITTaskType, difficulty: ITTaskDifficulty, topicId: ID }
 input ITTaskOptionInput { text: String!, isCorrect: Boolean! }
 input ITTaskExampleInput { input: String!, output: String!, explanation: String = "" }
-input ITTaskInput { topicId: ID, title: String!, statement: String!, taskType: ITTaskType!, difficulty: ITTaskDifficulty = easy, options: [ITTaskOptionInput!]!, tags: [String!] = [], examples: [ITTaskExampleInput!] = [], constraints: [String!] = [] }
+input ITTaskInput { topicId: ID, title: String!, statement: String!, taskType: ITTaskType!, difficulty: ITTaskDifficulty = easy, estimatedMinutes: Int, options: [ITTaskOptionInput!]!, tags: [String!] = [], examples: [ITTaskExampleInput!] = [], constraints: [String!] = [] }
 input ITSubmissionInput { taskVersionId: ID!, idempotencyKey: ID!, selectedOptionIds: [ID!]! }
 
 input ITCodeSubmissionInput {
@@ -15067,6 +15074,35 @@ func (ec *executionContext) fieldContext_ITTask_difficulty(_ context.Context, fi
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("field of type ITTaskDifficulty does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ITTask_estimatedMinutes(ctx context.Context, field graphql.CollectedField, obj *model.ITTask) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ITTask_estimatedMinutes,
+		func(ctx context.Context) (any, error) {
+			return obj.EstimatedMinutes, nil
+		},
+		nil,
+		ec.marshalOInt2ᚖint,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_ITTask_estimatedMinutes(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ITTask",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
 		},
 	}
 	return fc, nil
@@ -30614,6 +30650,8 @@ func (ec *executionContext) fieldContext_Mutation_createITTask(ctx context.Conte
 				return ec.fieldContext_ITTask_taskType(ctx, field)
 			case "difficulty":
 				return ec.fieldContext_ITTask_difficulty(ctx, field)
+			case "estimatedMinutes":
+				return ec.fieldContext_ITTask_estimatedMinutes(ctx, field)
 			case "options":
 				return ec.fieldContext_ITTask_options(ctx, field)
 			case "tags":
@@ -30689,6 +30727,8 @@ func (ec *executionContext) fieldContext_Mutation_updateITTask(ctx context.Conte
 				return ec.fieldContext_ITTask_taskType(ctx, field)
 			case "difficulty":
 				return ec.fieldContext_ITTask_difficulty(ctx, field)
+			case "estimatedMinutes":
+				return ec.fieldContext_ITTask_estimatedMinutes(ctx, field)
 			case "options":
 				return ec.fieldContext_ITTask_options(ctx, field)
 			case "tags":
@@ -30764,6 +30804,8 @@ func (ec *executionContext) fieldContext_Mutation_changeITTaskStatus(ctx context
 				return ec.fieldContext_ITTask_taskType(ctx, field)
 			case "difficulty":
 				return ec.fieldContext_ITTask_difficulty(ctx, field)
+			case "estimatedMinutes":
+				return ec.fieldContext_ITTask_estimatedMinutes(ctx, field)
 			case "options":
 				return ec.fieldContext_ITTask_options(ctx, field)
 			case "tags":
@@ -31243,6 +31285,8 @@ func (ec *executionContext) fieldContext_Mutation_approveTaskCandidate(ctx conte
 				return ec.fieldContext_ITTask_taskType(ctx, field)
 			case "difficulty":
 				return ec.fieldContext_ITTask_difficulty(ctx, field)
+			case "estimatedMinutes":
+				return ec.fieldContext_ITTask_estimatedMinutes(ctx, field)
 			case "options":
 				return ec.fieldContext_ITTask_options(ctx, field)
 			case "tags":
@@ -37964,6 +38008,8 @@ func (ec *executionContext) fieldContext_Query_itTask(ctx context.Context, field
 				return ec.fieldContext_ITTask_taskType(ctx, field)
 			case "difficulty":
 				return ec.fieldContext_ITTask_difficulty(ctx, field)
+			case "estimatedMinutes":
+				return ec.fieldContext_ITTask_estimatedMinutes(ctx, field)
 			case "options":
 				return ec.fieldContext_ITTask_options(ctx, field)
 			case "tags":
@@ -38088,6 +38134,8 @@ func (ec *executionContext) fieldContext_Query_adminITTask(ctx context.Context, 
 				return ec.fieldContext_ITTask_taskType(ctx, field)
 			case "difficulty":
 				return ec.fieldContext_ITTask_difficulty(ctx, field)
+			case "estimatedMinutes":
+				return ec.fieldContext_ITTask_estimatedMinutes(ctx, field)
 			case "options":
 				return ec.fieldContext_ITTask_options(ctx, field)
 			case "tags":
@@ -46315,7 +46363,7 @@ func (ec *executionContext) unmarshalInputITTaskInput(ctx context.Context, obj a
 		asMap["constraints"] = []any{}
 	}
 
-	fieldsInOrder := [...]string{"topicId", "title", "statement", "taskType", "difficulty", "options", "tags", "examples", "constraints"}
+	fieldsInOrder := [...]string{"topicId", "title", "statement", "taskType", "difficulty", "estimatedMinutes", "options", "tags", "examples", "constraints"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -46357,6 +46405,13 @@ func (ec *executionContext) unmarshalInputITTaskInput(ctx context.Context, obj a
 				return it, err
 			}
 			it.Difficulty = data
+		case "estimatedMinutes":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("estimatedMinutes"))
+			data, err := ec.unmarshalOInt2ᚖint(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.EstimatedMinutes = graphql.OmittableOf(data)
 		case "options":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("options"))
 			data, err := ec.unmarshalNITTaskOptionInput2ᚕᚖgithubᚗcomᚋovermindvᚋapiᚑgatewayᚋinternalᚋgraphqlᚋmodelᚐITTaskOptionInputᚄ(ctx, v)
@@ -49251,6 +49306,8 @@ func (ec *executionContext) _ITTask(ctx context.Context, sel ast.SelectionSet, o
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "estimatedMinutes":
+			out.Values[i] = ec._ITTask_estimatedMinutes(ctx, field, obj)
 		case "options":
 			out.Values[i] = ec._ITTask_options(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
