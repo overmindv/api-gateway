@@ -8,6 +8,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"syscall"
+	"time"
 
 	contentclient "github.com/overmindv/api-gateway/internal/client/content"
 	"github.com/overmindv/api-gateway/internal/client/entities"
@@ -39,6 +40,19 @@ func main() {
 		os.Exit(1)
 	}
 	defer closeRequestLog()
+
+	stopTracing, err := startTracing(context.Background())
+	if err != nil {
+		log.Warn("trace exporter unavailable", "error", err)
+	} else {
+		defer func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+			defer cancel()
+			if err := stopTracing(ctx); err != nil {
+				log.Warn("flush traces", "error", err)
+			}
+		}()
+	}
 
 	usersService := users.New(cfg.Users, requestLog)
 	entitiesService := entities.NewWithGatewayToken(cfg.Entities.URL, cfg.Entities.GatewayToken, cfg.Entities.Timeout, requestLog)

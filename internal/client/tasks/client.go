@@ -133,9 +133,7 @@ type Client struct {
 
 // New создаёт HTTP-клиент внутреннего API tasks.
 func New(baseURL string, timeout time.Duration, log *slog.Logger) *Client {
-	httpClient := &http.Client{
-		Timeout: timeout,
-	}
+	httpClient := httpx.NewHTTPClient("tasks", timeout)
 
 	return &Client{
 		http: httpClient,

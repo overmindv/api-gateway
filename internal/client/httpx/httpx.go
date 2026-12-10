@@ -174,7 +174,7 @@ func (c *Client) setOperationHeaders(req *http.Request, headers []Header) {
 // Health проверяет готовность сервиса по HTTP-статусу /ready.
 // Тело не декодируется: parker отдаёт на /ready простой текст, а не JSON.
 func (c *Client) Health(ctx context.Context) error {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+"/ready", nil)
+	req, err := http.NewRequestWithContext(WithHealthProbe(ctx), http.MethodGet, c.baseURL+"/ready", nil)
 	if err != nil {
 		return fmt.Errorf("create %s health request: %w", c.name, err)
 	}

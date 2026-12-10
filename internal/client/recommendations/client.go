@@ -165,7 +165,7 @@ type Client struct {
 }
 
 func New(baseURL, token string, timeout time.Duration, log *slog.Logger) *Client {
-	client := &http.Client{Timeout: timeout, CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse }}
+	client := httpx.NewHTTPClient("recommendations", timeout)
 
 	serviceHeader := httpx.Header{Name: "Authorization", Value: "Bearer " + token}
 	legacy := httpx.New("recommendations", baseURL, client, log, func(status int) error {

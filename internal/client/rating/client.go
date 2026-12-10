@@ -51,9 +51,7 @@ type Service interface {
 type Client struct{ hx *httpx.Client }
 
 func New(baseURL, token string, timeout time.Duration, log *slog.Logger) *Client {
-	httpClient := &http.Client{Timeout: timeout, CheckRedirect: func(*http.Request, []*http.Request) error {
-		return http.ErrUseLastResponse
-	}}
+	httpClient := httpx.NewHTTPClient("rating", timeout)
 	client := httpx.New("rating", baseURL, httpClient, log, func(status int) error {
 		if status == http.StatusBadRequest {
 			return ErrInvalidPage

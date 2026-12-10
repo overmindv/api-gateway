@@ -58,12 +58,7 @@ func New(baseURL string, timeout time.Duration, log *slog.Logger) *Client {
 }
 
 func NewWithGatewayToken(baseURL, token string, timeout time.Duration, log *slog.Logger) *Client {
-	httpClient := &http.Client{
-		Timeout: timeout,
-		CheckRedirect: func(*http.Request, []*http.Request) error {
-			return http.ErrUseLastResponse
-		},
-	}
+	httpClient := httpx.NewHTTPClient("entities", timeout)
 	newError := func(_ int) error { return &Error{} }
 	client := &Client{
 		http: httpClient,
