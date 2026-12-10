@@ -66,55 +66,15 @@ func NewWithServices(cfg config.HTTP, users users.UserService, catalog entities.
 	}
 	mux.HandleFunc("GET /metrics", metrics.Handler)
 
-	healthHandler := func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		if err := usersHealth.Health(r.Context()); err != nil {
-			w.WriteHeader(http.StatusServiceUnavailable)
-			_, _ = w.Write([]byte(`{"status":"unhealthy","users":"unavailable"}`))
-
-			return
-		}
-		if err := tasks.Health(r.Context()); err != nil {
-			w.WriteHeader(http.StatusServiceUnavailable)
-			_, _ = w.Write([]byte(`{"status":"unhealthy","tasks":"unavailable"}`))
-
-			return
-		}
-		if err := taskHunter.Health(r.Context()); err != nil {
-			w.WriteHeader(http.StatusServiceUnavailable)
-			_, _ = w.Write([]byte(`{"status":"unhealthy","task_hunter":"unavailable"}`))
-
-			return
-		}
-		if mediaSvc != nil {
-			if err := mediaSvc.Health(r.Context()); err != nil {
-				w.WriteHeader(http.StatusServiceUnavailable)
-				_, _ = w.Write([]byte(`{"status":"unhealthy","media":"unavailable"}`))
-
-				return
-			}
-		}
-		if feedSvc != nil {
-			if err := feedSvc.Health(r.Context()); err != nil {
-				w.WriteHeader(http.StatusServiceUnavailable)
-				_, _ = w.Write([]byte(`{"status":"unhealthy","feed":"unavailable"}`))
-
-				return
-			}
-		}
-		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte(`{"status":"ok","users":"ok","tasks":"ok","task_hunter":"ok"}`))
-	}
-
-	mux.HandleFunc("GET /health", healthHandler)
-	mux.HandleFunc("GET /healthz", healthHandler)
+	registerHealth(mux, usersHealth, tasks)
 
 	handler := middleware.ClientIPMiddleware(mux)
 	handler = middleware.SessionCookie(middleware.SessionConfig{Secure: sessionSecure}, handler)
 	handler = middleware.JWT(authenticator, handler)
 	handler = middleware.CORS(cfg.CORSOrigins, handler)
 	handler = middleware.BrowserSecurity(middleware.BrowserSecurityConfig{AllowedOrigins: cfg.CORSOrigins, Production: cfg.Production, TrustedProxies: cfg.TrustedProxies}, handler)
-	handler = middleware.Logging(requestLog, handler, "/health", "/healthz", "/metrics")
+	handler = middleware.Logging(requestLog, handler, "/health", "/healthz", "/ready", "/metrics")
+	handler = traceGraphQL(handler)
 	handler = middleware.RequestIDMiddleware(handler)
 
 	return &Server{
