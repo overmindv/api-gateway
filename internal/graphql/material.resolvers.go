@@ -116,7 +116,7 @@ func (r *mutationResolver) SaveMaterialDraft(ctx context.Context, input model.Sa
 		return nil, err
 	}
 	if revision == nil {
-		return nil, &contentclient.Error{Code: "SERVICE_UNAVAILABLE"}
+		return nil, &contentclient.Error{Code: codeServiceUnavailable}
 	}
 
 	return materialRevisionModel(revision), nil
@@ -124,7 +124,7 @@ func (r *mutationResolver) SaveMaterialDraft(ctx context.Context, input model.Sa
 
 func materialResult(item *pb.ContentItem) (*model.Material, error) {
 	if item == nil {
-		return nil, &contentclient.Error{Code: "SERVICE_UNAVAILABLE"}
+		return nil, &contentclient.Error{Code: codeServiceUnavailable}
 	}
 
 	return materialModel(item), nil

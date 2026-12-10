@@ -104,7 +104,7 @@ type AccountExport struct {
 // PreparePrivacyRequest создаёт запрос экспорта или удаления после проверки пароля.
 func (c *Client) PreparePrivacyRequest(ctx context.Context, kind, password string) (PrivacyStart, error) {
 	var result PrivacyStart
-	err := c.privacyCall(ctx, http.MethodPost, "/requests", map[string]string{"kind": kind, "password": password}, "", true, privacyBodyLimit, &result)
+	err := c.privacyCall(ctx, http.MethodPost, "/requests", map[string]string{"kind": kind, passwordVariable: password}, "", true, privacyBodyLimit, &result)
 
 	return result, err
 }
@@ -210,7 +210,7 @@ func (c *Client) privacyCall(ctx context.Context, method, suffix string, body an
 			return &Error{Code: codeDeadlineExceeded, Message: "privacy request timed out"}
 		}
 
-		return &Error{Code: codeServiceUnavailable, Message: "users is unavailable"}
+		return &Error{Code: codeServiceUnavailable, Message: usersUnavailableMessage}
 	}
 	defer func() { _ = response.Body.Close() }()
 

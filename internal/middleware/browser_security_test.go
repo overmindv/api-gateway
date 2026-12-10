@@ -34,7 +34,7 @@ func TestBrowserSecurityOrigins(t *testing.T) {
 				r.Header.Set("Content-Type", contentType)
 				r.Header.Set("Origin", tc.origin)
 				if tc.cookie {
-					r.AddCookie(&http.Cookie{Name: SessionCookieName, Value: "token"})
+					r.AddCookie(&http.Cookie{Name: SessionCookieName, Value: "token", HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode})
 				}
 				w := httptest.NewRecorder()
 				h.ServeHTTP(w, r)

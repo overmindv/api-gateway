@@ -55,5 +55,5 @@ func boundedRequest(next http.Handler, timeout time.Duration) http.Handler {
 func requestLimitError(w http.ResponseWriter, status int, code string) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(map[string]any{"errors": []any{map[string]any{"message": genericActionMessage, "extensions": map[string]string{"code": code}}}})
+	_ = json.NewEncoder(w).Encode(map[string]any{"errors": []any{map[string]any{"message": genericActionMessage, "extensions": map[string]string{errorCodeKey: code}}}})
 }

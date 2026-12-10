@@ -201,6 +201,8 @@ func TestClientMapsCodeSubmission(t *testing.T) {
 			if request.Method != http.MethodPost {
 				t.Fatalf("unexpected submit method: %s", request.Method)
 			}
+			request.Body = http.MaxBytesReader(nil, request.Body, 2<<20)
+			// #nosec G120 -- размер тела ограничен MaxBytesReader выше.
 			if err := request.ParseMultipartForm(512 << 10); err != nil {
 				t.Fatal(err)
 			}
@@ -282,6 +284,8 @@ func TestCodeSubmissionBodyFromConsole(t *testing.T) {
 		if request.URL.Path != codeSubmissionsPath {
 			t.Fatalf("unexpected path: %s", request.URL.Path)
 		}
+		request.Body = http.MaxBytesReader(nil, request.Body, 2<<20)
+		// #nosec G120 -- размер тела ограничен MaxBytesReader выше.
 		if err := request.ParseMultipartForm(512 << 10); err != nil {
 			t.Fatal(err)
 		}

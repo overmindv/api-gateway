@@ -53,6 +53,8 @@ type Client struct {
 	privileged *httpx.Client
 }
 
+const statusField = "status"
+
 func New(baseURL string, timeout time.Duration, log *slog.Logger) *Client {
 	return NewWithGatewayToken(baseURL, "", timeout, log)
 }
@@ -97,7 +99,7 @@ func (c *Client) DeleteUniversity(ctx context.Context, id string, actor Actor) e
 }
 
 func (c *Client) ChangeUniversityStatus(ctx context.Context, id, status string, actor Actor) (University, error) {
-	return request[University](c, ctx, http.MethodPatch, "/v1/universities/"+url.PathEscape(id)+"/status", map[string]string{"status": status}, actor)
+	return request[University](c, ctx, http.MethodPatch, "/v1/universities/"+url.PathEscape(id)+"/status", map[string]string{statusField: status}, actor)
 }
 
 func (c *Client) ListPrograms(ctx context.Context, universityID string, options ListOptions) ([]Program, error) {
@@ -137,7 +139,7 @@ func (c *Client) DeleteProgram(ctx context.Context, id string, actor Actor) erro
 }
 
 func (c *Client) ChangeProgramStatus(ctx context.Context, id, status string, actor Actor) (Program, error) {
-	return request[Program](c, ctx, http.MethodPatch, "/v1/programs/"+url.PathEscape(id)+"/status", map[string]string{"status": status}, actor)
+	return request[Program](c, ctx, http.MethodPatch, "/v1/programs/"+url.PathEscape(id)+"/status", map[string]string{statusField: status}, actor)
 }
 
 func (c *Client) ListCourses(ctx context.Context, programID string, options ListOptions) ([]Course, error) {
@@ -168,7 +170,7 @@ func (c *Client) DeleteCourse(ctx context.Context, id string, actor Actor) error
 }
 
 func (c *Client) ChangeCourseStatus(ctx context.Context, id, status string, actor Actor) (Course, error) {
-	return request[Course](c, ctx, http.MethodPatch, "/v1/courses/"+url.PathEscape(id)+"/status", map[string]string{"status": status}, actor)
+	return request[Course](c, ctx, http.MethodPatch, "/v1/courses/"+url.PathEscape(id)+"/status", map[string]string{statusField: status}, actor)
 }
 
 func (c *Client) ListTopics(ctx context.Context, courseID string, options ListOptions) ([]Topic, error) {
@@ -200,7 +202,7 @@ func (c *Client) DeleteTopic(ctx context.Context, id string, actor Actor) error 
 }
 
 func (c *Client) ChangeTopicStatus(ctx context.Context, id, status string, actor Actor) (Topic, error) {
-	return request[Topic](c, ctx, http.MethodPatch, "/v1/topics/"+url.PathEscape(id)+"/status", map[string]string{"status": status}, actor)
+	return request[Topic](c, ctx, http.MethodPatch, "/v1/topics/"+url.PathEscape(id)+"/status", map[string]string{statusField: status}, actor)
 }
 
 func (c *Client) TopicTree(ctx context.Context, courseID string) ([]*TopicTreeNode, error) {

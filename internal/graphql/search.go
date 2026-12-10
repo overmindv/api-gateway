@@ -102,7 +102,7 @@ func (r *queryResolver) Search(ctx context.Context, query string, limit int) (*m
 		go func() {
 			defer wg.Done()
 			if r.Content == nil {
-				errCh <- &contentclient.Error{Code: "SERVICE_UNAVAILABLE"}
+				errCh <- &contentclient.Error{Code: codeServiceUnavailable}
 
 				return
 			}

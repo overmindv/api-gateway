@@ -52,7 +52,7 @@ func TestSessionCookieClearsExistingCookie(t *testing.T) {
 	}))
 
 	request := httptest.NewRequest(http.MethodPost, "/graphql", nil)
-	request.AddCookie(&http.Cookie{Name: SessionCookieName, Value: "previous"})
+	request.AddCookie(&http.Cookie{Name: SessionCookieName, Value: "previous", HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode})
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, request)
 
@@ -86,7 +86,7 @@ func TestJWTMiddlewareReadsTokenFromCookie(t *testing.T) {
 	}))
 
 	request := httptest.NewRequest(http.MethodPost, "/graphql", nil)
-	request.AddCookie(&http.Cookie{Name: SessionCookieName, Value: value})
+	request.AddCookie(&http.Cookie{Name: SessionCookieName, Value: value, HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode})
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, request)
 
@@ -127,7 +127,7 @@ func TestRefreshCookieAndOrigin(t *testing.T) {
 		w.WriteHeader(http.StatusNoContent)
 	})))
 	request := httptest.NewRequest(http.MethodPost, "/graphql", nil)
-	request.AddCookie(&http.Cookie{Name: RefreshCookieName, Value: "old"})
+	request.AddCookie(&http.Cookie{Name: RefreshCookieName, Value: "old", HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode})
 	rejected := httptest.NewRecorder()
 	handler.ServeHTTP(rejected, request)
 	if rejected.Code != http.StatusForbidden {

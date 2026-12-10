@@ -53,7 +53,7 @@ func (c *Client) Register(ctx context.Context, input RegisterInput) (*AuthPayloa
 		Register *AuthPayload `json:"register"`
 	}
 
-	err := c.call(ctx, "Register", `mutation Register($input: RegisterInput!) { register(input: $input) { token expiresAt refreshToken refreshExpiresAt user { `+userFields+` } } }`, map[string]any{"input": input}, false, &data)
+	err := c.call(ctx, "Register", `mutation Register($input: RegisterInput!) { register(input: $input) { token expiresAt refreshToken refreshExpiresAt user { `+userFields+` } } }`, map[string]any{inputVariable: input}, false, &data)
 	if err != nil {
 		return nil, err
 	}
@@ -73,7 +73,7 @@ func (c *Client) Login(ctx context.Context, input LoginInput) (*AuthPayload, err
 		Login *AuthPayload `json:"login"`
 	}
 
-	err := c.call(ctx, "Login", `mutation Login($input: LoginInput!) { login(input: $input) { token expiresAt refreshToken refreshExpiresAt user { `+userFields+` } } }`, map[string]any{"input": input}, false, &data)
+	err := c.call(ctx, "Login", `mutation Login($input: LoginInput!) { login(input: $input) { token expiresAt refreshToken refreshExpiresAt user { `+userFields+` } } }`, map[string]any{inputVariable: input}, false, &data)
 	if err != nil {
 		return nil, err
 	}
@@ -93,7 +93,7 @@ func (c *Client) GetUser(ctx context.Context, id string) (*User, error) {
 		User *User `json:"user"`
 	}
 
-	err := c.call(ctx, "GetUser", `query GetUser($id: ID!) { user(id: $id) { `+userFields+` } }`, map[string]any{"id": id}, true, &data)
+	err := c.call(ctx, "GetUser", `query GetUser($id: ID!) { user(id: $id) { `+userFields+` } }`, map[string]any{idVariable: id}, true, &data)
 	if err != nil {
 		return nil, err
 	}
@@ -101,7 +101,7 @@ func (c *Client) GetUser(ctx context.Context, id string) (*User, error) {
 	if data.User == nil {
 		return nil, &Error{
 			Code:    codeBadGateway,
-			Message: "users returned an empty user response",
+			Message: emptyUserResponse,
 		}
 	}
 
@@ -113,7 +113,7 @@ func (c *Client) GetUserByUsername(ctx context.Context, username string) (*User,
 		UserByUsername *User `json:"userByUsername"`
 	}
 
-	err := c.call(ctx, "UserByUsername", `query UserByUsername($username: String!) { userByUsername(username: $username) { `+userFields+` } }`, map[string]any{"username": username}, true, &data)
+	err := c.call(ctx, "UserByUsername", `query UserByUsername($username: String!) { userByUsername(username: $username) { `+userFields+` } }`, map[string]any{usernameVariable: username}, true, &data)
 	if err != nil {
 		return nil, err
 	}
@@ -121,7 +121,7 @@ func (c *Client) GetUserByUsername(ctx context.Context, username string) (*User,
 	if data.UserByUsername == nil {
 		return nil, &Error{
 			Code:    codeBadGateway,
-			Message: "users returned an empty user response",
+			Message: emptyUserResponse,
 		}
 	}
 
@@ -133,7 +133,7 @@ func (c *Client) ListUsers(ctx context.Context, search string, limit, offset int
 		Users []*User `json:"users"`
 	}
 
-	err := c.call(ctx, "ListUsers", `query ListUsers($search: String, $limit: Int, $offset: Int) { users(search: $search, limit: $limit, offset: $offset) { `+userFields+` } }`, map[string]any{"search": search, "limit": limit, "offset": offset}, true, &data)
+	err := c.call(ctx, "ListUsers", `query ListUsers($search: String, $limit: Int, $offset: Int) { users(search: $search, limit: $limit, offset: $offset) { `+userFields+` } }`, map[string]any{searchVariable: search, limitVariable: limit, offsetVariable: offset}, true, &data)
 
 	return data.Users, err
 }
@@ -143,7 +143,7 @@ func (c *Client) UpdateUser(ctx context.Context, id string, input UpdateUserInpu
 		UpdateUser *User `json:"updateUser"`
 	}
 
-	err := c.call(ctx, "UpdateUser", `mutation UpdateUser($id: ID!, $input: UpdateUserInput!) { updateUser(id: $id, input: $input) { `+userFields+` } }`, map[string]any{"id": id, "input": input}, true, &data)
+	err := c.call(ctx, "UpdateUser", `mutation UpdateUser($id: ID!, $input: UpdateUserInput!) { updateUser(id: $id, input: $input) { `+userFields+` } }`, map[string]any{idVariable: id, inputVariable: input}, true, &data)
 	if err != nil {
 		return nil, err
 	}
@@ -179,7 +179,7 @@ func (c *Client) GetPublicUser(ctx context.Context, id string) (*PublicUser, err
 	var data struct {
 		User *PublicUser `json:"publicUser"`
 	}
-	err := c.call(ctx, "PublicUser", `query PublicUser($id: ID!) { publicUser(id: $id) { `+publicUserFields+` } }`, map[string]any{"id": id}, true, &data)
+	err := c.call(ctx, "PublicUser", `query PublicUser($id: ID!) { publicUser(id: $id) { `+publicUserFields+` } }`, map[string]any{idVariable: id}, true, &data)
 	if err != nil {
 		return nil, err
 	}
@@ -192,7 +192,7 @@ func (c *Client) ListPublicUsers(ctx context.Context, search string, limit, offs
 	var data struct {
 		Users []*PublicUser `json:"publicUsers"`
 	}
-	err := c.call(ctx, "PublicUsers", `query PublicUsers($search: String!, $limit: Int, $offset: Int) { publicUsers(search: $search, limit: $limit, offset: $offset) { `+publicUserFields+` } }`, map[string]any{"search": search, "limit": limit, "offset": offset}, true, &data)
+	err := c.call(ctx, "PublicUsers", `query PublicUsers($search: String!, $limit: Int, $offset: Int) { publicUsers(search: $search, limit: $limit, offset: $offset) { `+publicUserFields+` } }`, map[string]any{searchVariable: search, limitVariable: limit, offsetVariable: offset}, true, &data)
 	if err != nil {
 		return nil, err
 	}
@@ -205,7 +205,7 @@ func (c *Client) DeleteUser(ctx context.Context, id string) (bool, error) {
 		DeleteUser bool `json:"deleteUser"`
 	}
 
-	err := c.call(ctx, "DeleteUser", `mutation DeleteUser($id: ID!) { deleteUser(id: $id) }`, map[string]any{"id": id}, true, &data)
+	err := c.call(ctx, "DeleteUser", `mutation DeleteUser($id: ID!) { deleteUser(id: $id) }`, map[string]any{idVariable: id}, true, &data)
 
 	return data.DeleteUser, err
 }
@@ -215,7 +215,7 @@ func (c *Client) SetUserAdmin(ctx context.Context, id string, admin bool) (*User
 		SetUserAdmin *User `json:"setUserAdmin"`
 	}
 
-	err := c.call(ctx, "SetUserAdmin", `mutation SetUserAdmin($id: ID!, $admin: Boolean!) { setUserAdmin(id: $id, admin: $admin) { `+userFields+` } }`, map[string]any{"id": id, "admin": admin}, true, &data)
+	err := c.call(ctx, "SetUserAdmin", `mutation SetUserAdmin($id: ID!, $admin: Boolean!) { setUserAdmin(id: $id, admin: $admin) { `+userFields+` } }`, map[string]any{idVariable: id, adminVariable: admin}, true, &data)
 	if err != nil {
 		return nil, err
 	}
@@ -223,7 +223,7 @@ func (c *Client) SetUserAdmin(ctx context.Context, id string, admin bool) (*User
 	if data.SetUserAdmin == nil {
 		return nil, &Error{
 			Code:    codeBadGateway,
-			Message: "users returned an empty admin response",
+			Message: emptyAdminResponse,
 		}
 	}
 
@@ -235,7 +235,7 @@ func (c *Client) SetUserAdminByUsername(ctx context.Context, username string, ad
 		SetUserAdminByUsername *User `json:"setUserAdminByUsername"`
 	}
 
-	err := c.call(ctx, "SetUserAdminByUsername", `mutation SetUserAdminByUsername($username: String!, $admin: Boolean!) { setUserAdminByUsername(username: $username, admin: $admin) { `+userFields+` } }`, map[string]any{"username": username, "admin": admin}, true, &data)
+	err := c.call(ctx, "SetUserAdminByUsername", `mutation SetUserAdminByUsername($username: String!, $admin: Boolean!) { setUserAdminByUsername(username: $username, admin: $admin) { `+userFields+` } }`, map[string]any{usernameVariable: username, adminVariable: admin}, true, &data)
 	if err != nil {
 		return nil, err
 	}
@@ -243,7 +243,7 @@ func (c *Client) SetUserAdminByUsername(ctx context.Context, username string, ad
 	if data.SetUserAdminByUsername == nil {
 		return nil, &Error{
 			Code:    codeBadGateway,
-			Message: "users returned an empty admin response",
+			Message: emptyAdminResponse,
 		}
 	}
 
@@ -339,7 +339,7 @@ func (c *Client) call(ctx context.Context, operation, query string, variables ma
 
 		code = codeServiceUnavailable
 
-		return &Error{Code: code, Message: "users is unavailable"}
+		return &Error{Code: code, Message: usersUnavailableMessage}
 	}
 
 	defer func() { _ = response.Body.Close() }()

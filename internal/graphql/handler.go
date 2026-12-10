@@ -145,7 +145,7 @@ func limitPracticePlanOperation(ctx context.Context, next gqlgen.OperationHandle
 			count++
 			if count > 1 {
 				response := gqlgen.ErrorResponse(ctx, genericActionMessage)
-				response.Errors[0].Extensions = map[string]any{"code": "OPERATION_LIMIT_EXCEEDED"}
+				response.Errors[0].Extensions = map[string]any{errorCodeKey: codeOperationLimitExceeded}
 
 				return gqlgen.OneShot(response)
 			}

@@ -20,6 +20,8 @@ import (
 )
 
 const (
+	codeOperationLimitExceeded   = "OPERATION_LIMIT_EXCEEDED"
+	errorCodeKey                 = "code"
 	codeGraphQLError             = "GRAPHQL_ERROR"
 	genericActionMessage         = "Не удалось выполнить действие."
 	objectMutation               = "Mutation"
@@ -57,7 +59,7 @@ func ErrorPresenter(log *slog.Logger) gqlgen.ErrorPresenterFunc {
 		presented := gqlgen.DefaultErrorPresenter(ctx, err)
 		code, message := errorCodeAndMessage(err)
 		if code == codeGraphQLError {
-			if original, ok := presented.Extensions["code"].(string); ok && (original == "COMPLEXITY_LIMIT_EXCEEDED" || original == "OPERATION_LIMIT_EXCEEDED") {
+			if original, ok := presented.Extensions[errorCodeKey].(string); ok && (original == "COMPLEXITY_LIMIT_EXCEEDED" || original == codeOperationLimitExceeded) {
 				presented.Message = message
 
 				return presented
@@ -66,7 +68,7 @@ func ErrorPresenter(log *slog.Logger) gqlgen.ErrorPresenterFunc {
 			if presented.Extensions == nil {
 				presented.Extensions = map[string]any{}
 			}
-			presented.Extensions["code"] = "GRAPHQL_VALIDATION_FAILED"
+			presented.Extensions[errorCodeKey] = "GRAPHQL_VALIDATION_FAILED"
 
 			return presented
 		}
@@ -76,12 +78,12 @@ func ErrorPresenter(log *slog.Logger) gqlgen.ErrorPresenterFunc {
 			presented.Extensions = map[string]any{}
 		}
 
-		presented.Extensions["code"] = code
+		presented.Extensions[errorCodeKey] = code
 		if requestID := middleware.RequestID(ctx); requestID != "" {
 			presented.Extensions["request_id"] = requestID
 		}
 
-		log.WarnContext(ctx, "graphql error", "request_id", middleware.RequestID(ctx), "code", code, "error", err)
+		log.WarnContext(ctx, "graphql error", "request_id", middleware.RequestID(ctx), errorCodeKey, code, "error", err)
 
 		return presented
 	}

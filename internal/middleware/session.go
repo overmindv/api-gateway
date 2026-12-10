@@ -94,12 +94,14 @@ func (w *sessionResponseWriter) commitHeaders() {
 	var cookie *http.Cookie
 	switch {
 	case w.state.clear:
+		// #nosec G124 -- используется тот же обязательный в production флаг Secure, что при выдаче.
 		cookie = &http.Cookie{
 			Name: SessionCookieName, Value: "", Path: "/",
 			HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: w.secure,
 			MaxAge: -1, Expires: time.Unix(1, 0),
 		}
 	case w.state.token != "":
+		// #nosec G124 -- production-конфигурация требует Secure.
 		cookie = &http.Cookie{
 			Name: SessionCookieName, Value: w.state.token, Path: "/",
 			HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: w.secure,
@@ -111,6 +113,7 @@ func (w *sessionResponseWriter) commitHeaders() {
 	}
 
 	if w.state.refreshClear || w.state.refreshToken != "" {
+		// #nosec G124 -- production-конфигурация требует Secure.
 		cookie := &http.Cookie{Name: RefreshCookieName, Value: w.state.refreshToken, Path: "/", HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: w.secure, MaxAge: int(w.state.refreshMaxAge.Seconds())}
 		if w.state.refreshClear {
 			cookie.Value = ""

@@ -12,7 +12,7 @@ func (c *Client) RefreshSession(ctx context.Context, token string) (*AuthPayload
 	var data struct {
 		RefreshSession *AuthPayload `json:"refreshSession"`
 	}
-	err := c.call(ctx, "RefreshSession", `mutation RefreshSession($refreshToken:String!){refreshSession(refreshToken:$refreshToken){token expiresAt refreshToken refreshExpiresAt user{`+userFields+`}}}`, map[string]any{"refreshToken": token}, false, &data)
+	err := c.call(ctx, "RefreshSession", `mutation RefreshSession($refreshToken:String!){refreshSession(refreshToken:$refreshToken){token expiresAt refreshToken refreshExpiresAt user{`+userFields+`}}}`, map[string]any{refreshTokenVariable: token}, false, &data)
 	if err != nil {
 		return nil, err
 	}
@@ -27,7 +27,7 @@ func (c *Client) RevokeRefreshSession(ctx context.Context, token string) error {
 	var data struct {
 		Revoked bool `json:"revokeRefreshSession"`
 	}
-	if err := c.call(ctx, "RevokeRefreshSession", `mutation RevokeRefreshSession($refreshToken:String!){revokeRefreshSession(refreshToken:$refreshToken)}`, map[string]any{"refreshToken": token}, false, &data); err != nil {
+	if err := c.call(ctx, "RevokeRefreshSession", `mutation RevokeRefreshSession($refreshToken:String!){revokeRefreshSession(refreshToken:$refreshToken)}`, map[string]any{refreshTokenVariable: token}, false, &data); err != nil {
 		return err
 	}
 	if !data.Revoked {

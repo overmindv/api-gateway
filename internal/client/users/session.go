@@ -44,7 +44,7 @@ func (c *Client) sessionCall(ctx context.Context, action, token string, state *m
 	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	resp, err := client.Do(req)
 	if err != nil {
-		return &Error{Code: codeBadGateway, Message: "session check unavailable"}
+		return &Error{Code: codeBadGateway, Message: sessionCheckUnavailable}
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode == http.StatusUnauthorized {
@@ -55,7 +55,7 @@ func (c *Client) sessionCall(ctx context.Context, action, token string, state *m
 		expected = http.StatusNoContent
 	}
 	if resp.StatusCode != expected {
-		return &Error{Code: codeBadGateway, Message: "session check unavailable"}
+		return &Error{Code: codeBadGateway, Message: sessionCheckUnavailable}
 	}
 	if state == nil {
 		return nil

@@ -1,6 +1,7 @@
 LOCAL_BIN := $(CURDIR)/bin
 GQLGEN := $(LOCAL_BIN)/gqlgen
-GOLANGCI_LINT := $(LOCAL_BIN)/golangci-lint
+GOLANGCI_LINT_VERSION := v2.15.0
+GOLANGCI_LINT := $(LOCAL_BIN)/golangci-lint-$(GOLANGCI_LINT_VERSION)
 
 .PHONY: run build test integration lint generate graphql tidy
 
@@ -36,11 +37,12 @@ graphql: $(GQLGEN)
 tidy:
 	go mod tidy
 
-$(GQLGEN):
-	GOBIN="$(LOCAL_BIN)" go install github.com/99designs/gqlgen@v0.17.81
+$(GQLGEN): go.mod go.sum
+	go build -mod=readonly -o "$@" github.com/99designs/gqlgen
 
 $(GOLANGCI_LINT):
-	GOBIN="$(LOCAL_BIN)" go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.11.4
+	GOBIN="$(LOCAL_BIN)" go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION)
+	mv "$(LOCAL_BIN)/golangci-lint" "$@"
 
 .PHONY: generate-check schema-test schema-artifact schema-check
 # Включает ручные resolver interfaces: drift нельзя скрыть за узким pathspec.

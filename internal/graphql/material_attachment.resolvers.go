@@ -28,7 +28,7 @@ func (r *queryResolver) PublishedMaterialAttachmentDownload(ctx context.Context,
 	}
 	expiresAt := result.GetExpiresAt()
 	if result.GetUrl() == "" || expiresAt.CheckValid() != nil || !expiresAt.AsTime().After(time.Now()) {
-		return nil, &contentclient.Error{Code: "SERVICE_UNAVAILABLE"}
+		return nil, &contentclient.Error{Code: codeServiceUnavailable}
 	}
 
 	return &model.MediaDownload{URL: result.GetUrl(), ExpiresAt: expiresAt.AsTime().Format(time.RFC3339Nano)}, nil

@@ -73,8 +73,8 @@ func TestResetAccountPasswordClearsBrowserCookies(t *testing.T) {
 		Handler(svc, nil, nil, slog.New(slog.NewTextHandler(io.Discard, nil))))
 	request := httptest.NewRequest(http.MethodPost, "/graphql", strings.NewReader(`{"query":"mutation { resetAccountPassword(token: \"reset-token\", password: \"new-password\") }"}`))
 	request.Header.Set("Content-Type", "application/json")
-	request.AddCookie(&http.Cookie{Name: middleware.SessionCookieName, Value: "access"})
-	request.AddCookie(&http.Cookie{Name: middleware.RefreshCookieName, Value: "refresh"})
+	request.AddCookie(&http.Cookie{Name: middleware.SessionCookieName, Value: "access", HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode})
+	request.AddCookie(&http.Cookie{Name: middleware.RefreshCookieName, Value: "refresh", HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode})
 	recorder := httptest.NewRecorder()
 	handler.ServeHTTP(recorder, request)
 

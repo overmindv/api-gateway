@@ -27,7 +27,7 @@ func (r *mutationResolver) RestoreMaterialRevision(ctx context.Context, material
 	}
 	revision := result.GetRevision()
 	if revision.GetContentItemId() != materialID || revision.GetRestoredFromRevisionId() != sourceRevisionID {
-		return nil, &contentclient.Error{Code: "SERVICE_UNAVAILABLE"}
+		return nil, &contentclient.Error{Code: codeServiceUnavailable}
 	}
 
 	return materialRevisionModel(revision), nil
@@ -73,7 +73,7 @@ func (r *Resolver) materialModerator(ctx context.Context) (contentclient.Moderat
 		return nil, contentclient.Actor{}, err
 	}
 	if r.Content == nil {
-		return nil, contentclient.Actor{}, &contentclient.Error{Code: "SERVICE_UNAVAILABLE"}
+		return nil, contentclient.Actor{}, &contentclient.Error{Code: codeServiceUnavailable}
 	}
 
 	return r.Content, contentclient.Actor{UserID: auth.UserID, RequestID: middleware.RequestID(ctx)}, nil
@@ -107,7 +107,7 @@ func moderationRequest(input model.SetMaterialModerationInput) (*pb.SetMaterialM
 func moderationStateModel(id string, state *pb.MaterialModerationState) (*model.MaterialModerationState, error) {
 	revisionID, err := materialID(state.GetPublishedRevisionId())
 	if err != nil || state.GetMaterialId() != id || state.GetVersion() < 0 {
-		return nil, &contentclient.Error{Code: "SERVICE_UNAVAILABLE"}
+		return nil, &contentclient.Error{Code: codeServiceUnavailable}
 	}
 
 	return &model.MaterialModerationState{
