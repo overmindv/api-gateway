@@ -32,7 +32,9 @@ func TestCaptureStudyActivityKeepsTheVerifiedActorAndStableEvent(t *testing.T) {
 	client := recommendations.New(upstream.URL, "study-fixture", time.Second, slog.Default())
 	handler := HandlerWithRecommendationsAndMetrics(nil, nil, nil, nil, nil, nil, client, slog.Default(), nil)
 	mutation := fmt.Sprintf(`mutation { captureStudyActivity(input: {clientEventId:"%s",sessionId:"session",resourceKind:CONTENT,resourceId:"r",resourceRevisionId:"v",kind:HEARTBEAT,occurredAt:"2026-12-10T00:00:00Z",durationSeconds:20,visible:true,active:true}) { clientEventId acceptedSeconds } }`, event)
-	body, err := json.Marshal(map[string]string{"query": mutation})
+	body, err := json.Marshal(struct {
+		Query string `json:"query"`
+	}{Query: mutation})
 	if err != nil {
 		t.Fatal(err)
 	}
