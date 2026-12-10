@@ -153,3 +153,10 @@ Gateway не владеет PostgreSQL и не генерирует модели
 Pin используется только как общий инструмент разработки, не как runtime-адаптер.
 
 Порядок генерации и проверки дрейфа: [конвенция Jet](https://github.com/overmindv/docs/blob/main/architecture/jet-generation.md).
+
+### Rating
+
+Для чтения рейтинга задайте внутренний `RATING_URL` и выданный Rating
+`RATING_HTTP_TOKEN`. Таймаут `RATING_TIMEOUT` по умолчанию 6 секунд.
+`leaderboard` показывает публичных участников. `myRating` и
+`scoreHistory` используют пользователя из проверенной сессии.

@@ -7,10 +7,12 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -128,10 +130,15 @@ func doWithBody[T any](c *Client, ctx context.Context, method, path string, body
 	c.setHeaders(req, middleware.RequestID(ctx), contentType, actor)
 	c.setOperationHeaders(req, headers)
 
+	logPath := req.URL.EscapedPath()
 	started := time.Now()
 	response, err := c.http.Do(req)
 	if err != nil {
-		c.log.WarnContext(ctx, c.name+" http call failed", "request_id", middleware.RequestID(ctx), "method", method, "path", path, "error", err, "duration", time.Since(started))
+		var transportError *url.Error
+		if errors.As(err, &transportError) {
+			err = transportError.Err
+		}
+		c.log.WarnContext(ctx, c.name+" http call failed", "request_id", middleware.RequestID(ctx), "method", method, "path", logPath, "error", err, "duration", time.Since(started))
 
 		return zero, fmt.Errorf("call %s: %w", c.name, err)
 	}
@@ -139,7 +146,7 @@ func doWithBody[T any](c *Client, ctx context.Context, method, path string, body
 		_ = response.Body.Close()
 	}()
 	if response.StatusCode < http.StatusOK || response.StatusCode >= http.StatusMultipleChoices {
-		return zero, c.decodeUpstreamError(ctx, response, method, path, started)
+		return zero, c.decodeUpstreamError(ctx, response, method, logPath, started)
 	}
 	if response.StatusCode == http.StatusNoContent {
 		return zero, nil
@@ -147,7 +154,7 @@ func doWithBody[T any](c *Client, ctx context.Context, method, path string, body
 	if err := json.NewDecoder(io.LimitReader(response.Body, maxResponseSize)).Decode(&zero); err != nil {
 		return zero, fmt.Errorf("decode %s response: %w", c.name, err)
 	}
-	c.log.InfoContext(ctx, c.name+" http call", "request_id", middleware.RequestID(ctx), "method", method, "path", path, "status", response.StatusCode, "duration", time.Since(started))
+	c.log.InfoContext(ctx, c.name+" http call", "request_id", middleware.RequestID(ctx), "method", method, "path", logPath, "status", response.StatusCode, "duration", time.Since(started))
 
 	return zero, nil
 }
@@ -219,7 +226,7 @@ func (c *Client) decodeUpstreamError(ctx context.Context, response *http.Respons
 	if err := json.NewDecoder(io.LimitReader(response.Body, maxErrorSize)).Decode(upstream); err != nil {
 		c.log.WarnContext(ctx, c.name+" http call", "request_id", middleware.RequestID(ctx), "method", method, "path", path, "status", response.StatusCode, "error", err, "duration", time.Since(started))
 
-		return fmt.Errorf("%s returned HTTP %d: %w", c.name, response.StatusCode, err)
+		return errors.Join(c.newErr(response.StatusCode), fmt.Errorf("%s returned HTTP %d: %w", c.name, response.StatusCode, err))
 	}
 	c.log.WarnContext(ctx, c.name+" http call", "request_id", middleware.RequestID(ctx), "method", method, "path", path, "status", response.StatusCode, "error", upstream, "duration", time.Since(started))
 

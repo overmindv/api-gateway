@@ -19,6 +19,7 @@ type Config struct {
 	Media           Media
 	Feed            Feed
 	Recommendations Recommendations
+	Rating          Rating
 	Content         Content
 	JWT             JWT
 	Session         Session
@@ -72,6 +73,12 @@ type Feed struct {
 }
 
 type Recommendations struct {
+	URL     string
+	Token   string
+	Timeout time.Duration
+}
+
+type Rating struct {
 	URL     string
 	Token   string
 	Timeout time.Duration
@@ -149,6 +156,11 @@ func Load() (Config, error) {
 			URL:     strings.TrimSpace(os.Getenv("RECOMMENDATIONS_URL")),
 			Token:   strings.TrimSpace(os.Getenv("RECOMMENDATIONS_SERVICE_TOKEN")),
 			Timeout: envDuration("RECOMMENDATIONS_TIMEOUT", 30*time.Second),
+		},
+		Rating: Rating{
+			URL:     strings.TrimSpace(os.Getenv("RATING_URL")),
+			Token:   strings.TrimSpace(os.Getenv("RATING_HTTP_TOKEN")),
+			Timeout: envDuration("RATING_TIMEOUT", 6*time.Second),
 		},
 		JWT: JWT{
 			Secret:       env("JWT_SECRET", "local-development-secret-change-me"),
@@ -256,6 +268,17 @@ func Load() (Config, error) {
 		}
 		if cfg.Recommendations.Timeout <= 0 {
 			return Config{}, fmt.Errorf("RECOMMENDATIONS_TIMEOUT must be positive")
+		}
+	}
+
+	if cfg.Rating.URL != "" {
+		parsed, err := url.Parse(cfg.Rating.URL)
+		if err != nil || parsed.Host == "" || (parsed.Scheme != httpScheme && parsed.Scheme != httpsScheme) ||
+			parsed.User != nil || parsed.ForceQuery || parsed.RawQuery != "" || strings.Contains(cfg.Rating.URL, "#") {
+			return Config{}, fmt.Errorf("RATING_URL must be an absolute HTTP(S) URL without credentials")
+		}
+		if cfg.Rating.Token == "" || cfg.Rating.Timeout <= 0 {
+			return Config{}, fmt.Errorf("RATING_HTTP_TOKEN and positive RATING_TIMEOUT are required")
 		}
 	}
 
