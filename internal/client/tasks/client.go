@@ -39,6 +39,7 @@ type Service interface {
 	ListMySubmissions(context.Context, *string, int, int, Actor) (SubmissionList, error)
 	SubmitCode(context.Context, string, CodeSubmissionInput, Actor) (CodeSubmission, error)
 	GetCodeSubmission(context.Context, string, Actor) (CodeSubmission, error)
+	GetCodeSubmissionSource(context.Context, string, Actor) (string, error)
 	ListMyCodeSubmissions(context.Context, *string, int, int, Actor) (CodeSubmissionList, error)
 	Health(context.Context) error
 }
@@ -231,6 +232,15 @@ func (c *Client) SubmitCode(ctx context.Context, taskID string, input CodeSubmis
 // GetCodeSubmission получает актуальный результат проверки программного решения.
 func (c *Client) GetCodeSubmission(ctx context.Context, id string, actor Actor) (CodeSubmission, error) {
 	return request[CodeSubmission](c, ctx, http.MethodGet, "/v1/code-submissions/"+url.PathEscape(id), nil, actor)
+}
+
+// GetCodeSubmissionSource читает личный код через отдельный контракт Tasks.
+func (c *Client) GetCodeSubmissionSource(ctx context.Context, id string, actor Actor) (string, error) {
+	result, err := request[struct {
+		Source string `json:"source_code"`
+	}](c, ctx, http.MethodGet, "/v1/code-submissions/"+url.PathEscape(id)+"/source", nil, actor)
+
+	return result.Source, err
 }
 
 // ListMyCodeSubmissions получает историю программных решений текущего пользователя.

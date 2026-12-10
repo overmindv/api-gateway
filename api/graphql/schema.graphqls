@@ -679,6 +679,8 @@ type Query {
   itSubmission(id: ID!): ITSubmission!
   myITSubmissions(taskId: ID, pagination: PaginationInput): ITSubmissionList!
   itCodeSubmission(id: ID!): ITCodeSubmission!
+  """Исходный код собственной программной попытки."""
+  itCodeSubmissionSource(id: ID!): String!
   myITCodeSubmissions(taskId: ID, pagination: PaginationInput): ITCodeSubmissionList!
   taskCollectionSources: TaskCollectionSources!
   taskCollectionJobs(unreadOnly: Boolean = false, pagination: PaginationInput): TaskCollectionJobList!

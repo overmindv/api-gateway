@@ -590,3 +590,49 @@ func TestTaskEstimateDistinguishesOmittedAndClearedValues(t *testing.T) {
 		})
 	}
 }
+
+const ownedCodeFixture = "\nprint(4)\n"
+
+func (s *tasksServiceStub) GetCodeSubmissionSource(_ context.Context, id string, actor tasks.Actor) (string, error) {
+	s.actor = actor
+	s.submissionID = id
+
+	return ownedCodeFixture, nil
+}
+
+func TestCodeSubmissionSourceRequiresVerifiedActorAndIsNotCached(t *testing.T) {
+	t.Parallel()
+
+	const query = `{"query":"{ itCodeSubmissionSource(id: \"owned\") }"}`
+	for _, signedIn := range []bool{false, true} {
+		stub := &tasksServiceStub{}
+		handler := Handler(nil, nil, stub, slog.New(slog.NewTextHandler(io.Discard, nil)))
+		req := httptest.NewRequest(http.MethodPost, "/graphql", bytes.NewBufferString(query))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("X-User-ID", "untrusted")
+		if signedIn {
+			req = req.WithContext(tasksContext("verified", nil))
+		}
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		if rec.Header().Get("Cache-Control") != cacheControlNoStore {
+			t.Fatal("source may be cached")
+		}
+		if !signedIn {
+			if stub.actor.UserID != "" || !bytes.Contains(rec.Body.Bytes(), []byte("UNAUTHENTICATED")) {
+				t.Fatal("unauthenticated request reached Tasks")
+			}
+
+			continue
+		}
+		var response struct {
+			Data map[string]string `json:"data"`
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &response); err != nil || response.Data["itCodeSubmissionSource"] != ownedCodeFixture {
+			t.Fatal("could not read exact source from GraphQL")
+		}
+		if stub.actor.UserID != "verified" || stub.submissionID != "owned" {
+			t.Fatalf("unexpected downstream actor or submission ID: %+v %q", stub.actor, stub.submissionID)
+		}
+	}
+}
