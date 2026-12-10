@@ -13,6 +13,14 @@ const queryComplexityLimit = 25000
 type costSchema struct{ gqlgen.ExecutableSchema }
 
 func (s costSchema) Complexity(_ context.Context, object, field string, child int, args map[string]any) (int, bool) {
+	if object == objectQuery && field == "accountExport" {
+		// Users ограничивает полный артефакт 10 МиБ. Один запрос может скачать один артефакт.
+		return queryComplexityLimit/2 + 1 + child, true
+	}
+	if object == "AccountExportService" && field == "pages" {
+		// Страницы входят в общий лимит артефакта, а не загружаются отдельными вызовами.
+		return 1 + child, true
+	}
 	if (object == "MaterialRevision" || object == "MaterialChangeRevision") && field == "source" {
 		return 4000 + child, true
 	}
