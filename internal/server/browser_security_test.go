@@ -53,7 +53,7 @@ func TestServerRejectsCookieCSRFBeforeMutation(t *testing.T) {
 		req := httptest.NewRequest("POST", "/graphql", strings.NewReader(`{"query":"mutation { logout }"}`))
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("Origin", origin)
-		req.AddCookie(&http.Cookie{Name: middleware.SessionCookieName, Value: "token"})
+		req.AddCookie(&http.Cookie{Name: middleware.SessionCookieName, Value: "token", HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode})
 		result := httptest.NewRecorder()
 		srv.http.Handler.ServeHTTP(result, req)
 		if result.Code != 403 || len(result.Result().Cookies()) != 0 {

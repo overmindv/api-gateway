@@ -91,8 +91,8 @@ func TestPrivacyDeleteConfirmationClearsBrowserCookies(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 	}))
 	request := httptest.NewRequest(http.MethodPost, "/graphql", nil)
-	request.AddCookie(&http.Cookie{Name: middleware.SessionCookieName, Value: "access"})
-	request.AddCookie(&http.Cookie{Name: middleware.RefreshCookieName, Value: "refresh"})
+	request.AddCookie(&http.Cookie{Name: middleware.SessionCookieName, Value: "access", HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode})
+	request.AddCookie(&http.Cookie{Name: middleware.RefreshCookieName, Value: "refresh", HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode})
 	recorder := httptest.NewRecorder()
 	handler.ServeHTTP(recorder, request)
 

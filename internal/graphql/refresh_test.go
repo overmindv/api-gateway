@@ -41,7 +41,7 @@ func TestBrowserRefreshAndExpiredLogout(t *testing.T) {
 	send := func(query string) *httptest.ResponseRecorder {
 		request := httptest.NewRequest(http.MethodPost, "/graphql", strings.NewReader(`{"query":"`+query+`"}`))
 		request.Header.Set("Content-Type", "application/json")
-		request.AddCookie(&http.Cookie{Name: middleware.RefreshCookieName, Value: "refresh-old"})
+		request.AddCookie(&http.Cookie{Name: middleware.RefreshCookieName, Value: "refresh-old", HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode})
 		recorder := httptest.NewRecorder()
 		handler.ServeHTTP(recorder, request)
 
@@ -74,7 +74,7 @@ func TestLogoutKeepsCookieWhenRevocationFails(t *testing.T) {
 	handler := middleware.SessionCookie(middleware.SessionConfig{}, Handler(svc, nil, nil, slog.New(slog.NewTextHandler(io.Discard, nil))))
 	req := httptest.NewRequest(http.MethodPost, "/graphql", strings.NewReader(`{"query":"mutation{logout}"}`))
 	req.Header.Set("Content-Type", "application/json")
-	req.AddCookie(&http.Cookie{Name: middleware.RefreshCookieName, Value: "retryable"})
+	req.AddCookie(&http.Cookie{Name: middleware.RefreshCookieName, Value: "retryable", HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode})
 	result := httptest.NewRecorder()
 	handler.ServeHTTP(result, req)
 	if len(result.Result().Cookies()) != 0 || !strings.Contains(result.Body.String(), "errors") {
@@ -106,7 +106,7 @@ func TestRejectedRefreshClearsCookiesButOutageDoesNot(t *testing.T) {
 			handler := middleware.SessionCookie(middleware.SessionConfig{}, Handler(svc, nil, nil, slog.New(slog.NewTextHandler(io.Discard, nil))))
 			req := httptest.NewRequest(http.MethodPost, "/graphql", strings.NewReader(`{"query":"mutation{refreshSession}"}`))
 			req.Header.Set("Content-Type", "application/json")
-			req.AddCookie(&http.Cookie{Name: middleware.RefreshCookieName, Value: "old"})
+			req.AddCookie(&http.Cookie{Name: middleware.RefreshCookieName, Value: "old", HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode})
 			result := httptest.NewRecorder()
 			handler.ServeHTTP(result, req)
 			want := 0

@@ -73,7 +73,7 @@ func TestMaterialContentContract(t *testing.T) {
 		req.Header.Set("X-User-ID", owner)
 		req.Header.Set("X-User-Roles", "admin")
 		if cookie != "" {
-			req.AddCookie(&http.Cookie{Name: middleware.SessionCookieName, Value: cookie})
+			req.AddCookie(&http.Cookie{Name: middleware.SessionCookieName, Value: cookie, HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode})
 		}
 		res := httptest.NewRecorder()
 		handler.ServeHTTP(res, req)

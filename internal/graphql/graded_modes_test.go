@@ -43,6 +43,8 @@ func TestGraphQLRunModeContract(t *testing.T) {
 			t.Error("verified actor missing")
 		}
 		if r.Method == http.MethodPost {
+			r.Body = http.MaxBytesReader(w, r.Body, 2<<20)
+			// #nosec G120 -- размер тела ограничен MaxBytesReader выше.
 			if err := r.ParseMultipartForm(1 << 20); err != nil {
 				t.Error(err)
 			}
