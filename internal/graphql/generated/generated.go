@@ -797,6 +797,7 @@ type ComplexityRoot struct {
 		AddTopicPrerequisite             func(childComplexity int, input model.TopicPrerequisiteInput) int
 		AppendMaterialChange             func(childComplexity int, input model.AppendMaterialChangeInput) int
 		ApproveTaskCandidate             func(childComplexity int, id string, input model.TaskCandidateReviewInput) int
+		CaptureStudyActivity             func(childComplexity int, input model.StudyActivityInput) int
 		ChangeCourseStatus               func(childComplexity int, id string, status model.CatalogStatus) int
 		ChangeITTaskStatus               func(childComplexity int, id string, status model.ITTaskStatus) int
 		ChangeProgramStatus              func(childComplexity int, id string, status model.CatalogStatus) int
@@ -1192,6 +1193,11 @@ type ComplexityRoot struct {
 		Universities func(childComplexity int) int
 	}
 
+	StudyActivityReceipt struct {
+		AcceptedSeconds func(childComplexity int) int
+		ClientEventID   func(childComplexity int) int
+	}
+
 	TaskCandidate struct {
 		ApprovedTaskID    func(childComplexity int) int
 		CollectionJobID   func(childComplexity int) int
@@ -1338,6 +1344,7 @@ type ComplexityRoot struct {
 }
 
 type MutationResolver interface {
+	CaptureStudyActivity(ctx context.Context, input model.StudyActivityInput) (*model.StudyActivityReceipt, error)
 	RefreshSession(ctx context.Context) (*string, error)
 	CreateMaterialDraft(ctx context.Context, input model.CreateMaterialDraftInput) (*model.Material, error)
 	SaveMaterialDraft(ctx context.Context, input model.SaveMaterialDraftInput) (*model.MaterialRevision, error)
@@ -4589,6 +4596,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Mutation.ApproveTaskCandidate(childComplexity, args["id"].(string), args["input"].(model.TaskCandidateReviewInput)), true
+	case "Mutation.captureStudyActivity":
+		if e.complexity.Mutation.CaptureStudyActivity == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_captureStudyActivity_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Mutation.CaptureStudyActivity(childComplexity, args["input"].(model.StudyActivityInput)), true
 	case "Mutation.changeCourseStatus":
 		if e.complexity.Mutation.ChangeCourseStatus == nil {
 			break
@@ -7123,6 +7141,19 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.complexity.SearchResults.Universities(childComplexity), true
 
+	case "StudyActivityReceipt.acceptedSeconds":
+		if e.complexity.StudyActivityReceipt.AcceptedSeconds == nil {
+			break
+		}
+
+		return e.complexity.StudyActivityReceipt.AcceptedSeconds(childComplexity), true
+	case "StudyActivityReceipt.clientEventId":
+		if e.complexity.StudyActivityReceipt.ClientEventID == nil {
+			break
+		}
+
+		return e.complexity.StudyActivityReceipt.ClientEventID(childComplexity), true
+
 	case "TaskCandidate.approvedTaskId":
 		if e.complexity.TaskCandidate.ApprovedTaskID == nil {
 			break
@@ -7810,6 +7841,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 		ec.unmarshalInputSaveMaterialDraftInput,
 		ec.unmarshalInputSetMaterialModerationInput,
 		ec.unmarshalInputStartTaskCollectionInput,
+		ec.unmarshalInputStudyActivityInput,
 		ec.unmarshalInputSubmitMaterialReviewInput,
 		ec.unmarshalInputTaskCandidateFilter,
 		ec.unmarshalInputTaskCandidateReviewInput,
@@ -8614,7 +8646,30 @@ type Query {
   accountExport(id: ID!): AccountExport!
 }
 
+
+enum StudyActivityResource { CONTENT TASKS }
+enum StudyActivityKind { VIEW START HEARTBEAT FINISH }
+
+input StudyActivityInput {
+  clientEventId: ID!
+  sessionId: ID!
+  resourceKind: StudyActivityResource!
+  resourceId: ID!
+  resourceRevisionId: ID!
+  kind: StudyActivityKind!
+  occurredAt: String!
+  durationSeconds: Int!
+  visible: Boolean!
+  active: Boolean!
+}
+
+type StudyActivityReceipt {
+  clientEventId: ID!
+  acceptedSeconds: Int!
+}
+
 type Mutation {
+  captureStudyActivity(input: StudyActivityInput!): StudyActivityReceipt!
   refreshSession: String
   createMaterialDraft(input: CreateMaterialDraftInput!): Material
   saveMaterialDraft(input: SaveMaterialDraftInput!): MaterialRevision
@@ -9187,6 +9242,17 @@ func (ec *executionContext) field_Mutation_approveTaskCandidate_args(ctx context
 		return nil, err
 	}
 	args["input"] = arg1
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_captureStudyActivity_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "input", ec.unmarshalNStudyActivityInput2githubᚗcomᚋovermindvᚋapiᚑgatewayᚋinternalᚋgraphqlᚋmodelᚐStudyActivityInput)
+	if err != nil {
+		return nil, err
+	}
+	args["input"] = arg0
 	return args, nil
 }
 
@@ -26395,6 +26461,53 @@ func (ec *executionContext) fieldContext_MediaUploadPart_expiresAt(_ context.Con
 	return fc, nil
 }
 
+func (ec *executionContext) _Mutation_captureStudyActivity(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Mutation_captureStudyActivity,
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.resolvers.Mutation().CaptureStudyActivity(ctx, fc.Args["input"].(model.StudyActivityInput))
+		},
+		nil,
+		ec.marshalNStudyActivityReceipt2ᚖgithubᚗcomᚋovermindvᚋapiᚑgatewayᚋinternalᚋgraphqlᚋmodelᚐStudyActivityReceipt,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Mutation_captureStudyActivity(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "clientEventId":
+				return ec.fieldContext_StudyActivityReceipt_clientEventId(ctx, field)
+			case "acceptedSeconds":
+				return ec.fieldContext_StudyActivityReceipt_acceptedSeconds(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type StudyActivityReceipt", field.Name)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_captureStudyActivity_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Mutation_refreshSession(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -40338,6 +40451,64 @@ func (ec *executionContext) fieldContext_SearchResults_materials(_ context.Conte
 	return fc, nil
 }
 
+func (ec *executionContext) _StudyActivityReceipt_clientEventId(ctx context.Context, field graphql.CollectedField, obj *model.StudyActivityReceipt) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_StudyActivityReceipt_clientEventId,
+		func(ctx context.Context) (any, error) {
+			return obj.ClientEventID, nil
+		},
+		nil,
+		ec.marshalNID2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_StudyActivityReceipt_clientEventId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "StudyActivityReceipt",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type ID does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _StudyActivityReceipt_acceptedSeconds(ctx context.Context, field graphql.CollectedField, obj *model.StudyActivityReceipt) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_StudyActivityReceipt_acceptedSeconds,
+		func(ctx context.Context) (any, error) {
+			return obj.AcceptedSeconds, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_StudyActivityReceipt_acceptedSeconds(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "StudyActivityReceipt",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _TaskCandidate_id(ctx context.Context, field graphql.CollectedField, obj *model.TaskCandidate) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -47060,6 +47231,96 @@ func (ec *executionContext) unmarshalInputStartTaskCollectionInput(ctx context.C
 	return it, nil
 }
 
+func (ec *executionContext) unmarshalInputStudyActivityInput(ctx context.Context, obj any) (model.StudyActivityInput, error) {
+	var it model.StudyActivityInput
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"clientEventId", "sessionId", "resourceKind", "resourceId", "resourceRevisionId", "kind", "occurredAt", "durationSeconds", "visible", "active"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "clientEventId":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("clientEventId"))
+			data, err := ec.unmarshalNID2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ClientEventID = data
+		case "sessionId":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("sessionId"))
+			data, err := ec.unmarshalNID2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.SessionID = data
+		case "resourceKind":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("resourceKind"))
+			data, err := ec.unmarshalNStudyActivityResource2githubᚗcomᚋovermindvᚋapiᚑgatewayᚋinternalᚋgraphqlᚋmodelᚐStudyActivityResource(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ResourceKind = data
+		case "resourceId":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("resourceId"))
+			data, err := ec.unmarshalNID2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ResourceID = data
+		case "resourceRevisionId":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("resourceRevisionId"))
+			data, err := ec.unmarshalNID2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ResourceRevisionID = data
+		case "kind":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("kind"))
+			data, err := ec.unmarshalNStudyActivityKind2githubᚗcomᚋovermindvᚋapiᚑgatewayᚋinternalᚋgraphqlᚋmodelᚐStudyActivityKind(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Kind = data
+		case "occurredAt":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("occurredAt"))
+			data, err := ec.unmarshalNString2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.OccurredAt = data
+		case "durationSeconds":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("durationSeconds"))
+			data, err := ec.unmarshalNInt2int(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.DurationSeconds = data
+		case "visible":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("visible"))
+			data, err := ec.unmarshalNBoolean2bool(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Visible = data
+		case "active":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("active"))
+			data, err := ec.unmarshalNBoolean2bool(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Active = data
+		}
+	}
+
+	return it, nil
+}
+
 func (ec *executionContext) unmarshalInputSubmitMaterialReviewInput(ctx context.Context, obj any) (model.SubmitMaterialReviewInput, error) {
 	var it model.SubmitMaterialReviewInput
 	asMap := map[string]any{}
@@ -52869,6 +53130,13 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 		switch field.Name {
 		case "__typename":
 			out.Values[i] = graphql.MarshalString("Mutation")
+		case "captureStudyActivity":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_captureStudyActivity(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		case "refreshSession":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_refreshSession(ctx, field)
@@ -56679,6 +56947,50 @@ func (ec *executionContext) _SearchResults(ctx context.Context, sel ast.Selectio
 			}
 		case "materials":
 			out.Values[i] = ec._SearchResults_materials(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var studyActivityReceiptImplementors = []string{"StudyActivityReceipt"}
+
+func (ec *executionContext) _StudyActivityReceipt(ctx context.Context, sel ast.SelectionSet, obj *model.StudyActivityReceipt) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, studyActivityReceiptImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("StudyActivityReceipt")
+		case "clientEventId":
+			out.Values[i] = ec._StudyActivityReceipt_clientEventId(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "acceptedSeconds":
+			out.Values[i] = ec._StudyActivityReceipt_acceptedSeconds(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -62091,6 +62403,45 @@ func (ec *executionContext) marshalNString2ᚕstringᚄ(ctx context.Context, sel
 	}
 
 	return ret
+}
+
+func (ec *executionContext) unmarshalNStudyActivityInput2githubᚗcomᚋovermindvᚋapiᚑgatewayᚋinternalᚋgraphqlᚋmodelᚐStudyActivityInput(ctx context.Context, v any) (model.StudyActivityInput, error) {
+	res, err := ec.unmarshalInputStudyActivityInput(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) unmarshalNStudyActivityKind2githubᚗcomᚋovermindvᚋapiᚑgatewayᚋinternalᚋgraphqlᚋmodelᚐStudyActivityKind(ctx context.Context, v any) (model.StudyActivityKind, error) {
+	var res model.StudyActivityKind
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNStudyActivityKind2githubᚗcomᚋovermindvᚋapiᚑgatewayᚋinternalᚋgraphqlᚋmodelᚐStudyActivityKind(ctx context.Context, sel ast.SelectionSet, v model.StudyActivityKind) graphql.Marshaler {
+	return v
+}
+
+func (ec *executionContext) marshalNStudyActivityReceipt2githubᚗcomᚋovermindvᚋapiᚑgatewayᚋinternalᚋgraphqlᚋmodelᚐStudyActivityReceipt(ctx context.Context, sel ast.SelectionSet, v model.StudyActivityReceipt) graphql.Marshaler {
+	return ec._StudyActivityReceipt(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNStudyActivityReceipt2ᚖgithubᚗcomᚋovermindvᚋapiᚑgatewayᚋinternalᚋgraphqlᚋmodelᚐStudyActivityReceipt(ctx context.Context, sel ast.SelectionSet, v *model.StudyActivityReceipt) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._StudyActivityReceipt(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalNStudyActivityResource2githubᚗcomᚋovermindvᚋapiᚑgatewayᚋinternalᚋgraphqlᚋmodelᚐStudyActivityResource(ctx context.Context, v any) (model.StudyActivityResource, error) {
+	var res model.StudyActivityResource
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNStudyActivityResource2githubᚗcomᚋovermindvᚋapiᚑgatewayᚋinternalᚋgraphqlᚋmodelᚐStudyActivityResource(ctx context.Context, sel ast.SelectionSet, v model.StudyActivityResource) graphql.Marshaler {
+	return v
 }
 
 func (ec *executionContext) unmarshalNSubmitMaterialReviewInput2githubᚗcomᚋovermindvᚋapiᚑgatewayᚋinternalᚋgraphqlᚋmodelᚐSubmitMaterialReviewInput(ctx context.Context, v any) (model.SubmitMaterialReviewInput, error) {
