@@ -15,3 +15,6 @@ resolver:
   # Генератор обновляет интерфейсы, но не перезаписывает написанные resolver'ы.
   preserve_resolver: true
 autobind: []
+models:
+  Int64:
+    model: github.com/99designs/gqlgen/graphql.Int64

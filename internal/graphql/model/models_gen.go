@@ -976,6 +976,12 @@ type MediaUploadPart struct {
 type Mutation struct {
 }
 
+type MyRating struct {
+	Total        int64 `json:"total"`
+	Learning     int64 `json:"learning"`
+	Contribution int64 `json:"contribution"`
+}
+
 type OpenMaterialChangeInput struct {
 	MaterialID     string                     `json:"materialId"`
 	BaseRevisionID string                     `json:"baseRevisionId"`
@@ -1163,6 +1169,17 @@ type PublicUserConnection struct {
 type Query struct {
 }
 
+type RatingLeaderboardEntry struct {
+	UserID      string `json:"userId"`
+	DisplayName string `json:"displayName"`
+	Points      int64  `json:"points"`
+}
+
+type RatingLeaderboardPage struct {
+	Entries    []*RatingLeaderboardEntry `json:"entries"`
+	NextCursor *string                   `json:"nextCursor,omitempty"`
+}
+
 type RebaseMaterialChangeInput struct {
 	ProposalID     string                     `json:"proposalId"`
 	ExpectedHeadID string                     `json:"expectedHeadId"`
@@ -1222,6 +1239,19 @@ type SavedLearningTask struct {
 	Minutes             int     `json:"minutes"`
 	Completed           bool    `json:"completed"`
 	CompletionVersionID *string `json:"completionVersionId,omitempty"`
+}
+
+type ScoreHistoryEntry struct {
+	ID         string     `json:"id"`
+	Track      RatingMode `json:"track"`
+	Reason     string     `json:"reason"`
+	Points     int64      `json:"points"`
+	OccurredAt string     `json:"occurredAt"`
+}
+
+type ScoreHistoryPage struct {
+	Entries    []*ScoreHistoryEntry `json:"entries"`
+	NextCursor *string              `json:"nextCursor,omitempty"`
 }
 
 type SearchResults struct {
@@ -2997,6 +3027,63 @@ func (e *MediaVisibility) UnmarshalJSON(b []byte) error {
 }
 
 func (e MediaVisibility) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+type RatingMode string
+
+const (
+	RatingModeTotal        RatingMode = "TOTAL"
+	RatingModeLearning     RatingMode = "LEARNING"
+	RatingModeContribution RatingMode = "CONTRIBUTION"
+)
+
+var AllRatingMode = []RatingMode{
+	RatingModeTotal,
+	RatingModeLearning,
+	RatingModeContribution,
+}
+
+func (e RatingMode) IsValid() bool {
+	switch e {
+	case RatingModeTotal, RatingModeLearning, RatingModeContribution:
+		return true
+	}
+	return false
+}
+
+func (e RatingMode) String() string {
+	return string(e)
+}
+
+func (e *RatingMode) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = RatingMode(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid RatingMode", str)
+	}
+	return nil
+}
+
+func (e RatingMode) MarshalGQL(w io.Writer) {
+	fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *RatingMode) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e RatingMode) MarshalJSON() ([]byte, error) {
 	var buf bytes.Buffer
 	e.MarshalGQL(&buf)
 	return buf.Bytes(), nil

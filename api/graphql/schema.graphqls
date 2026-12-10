@@ -587,7 +587,44 @@ input SetMaterialModerationInput {
   reason: String!
 }
 
+scalar Int64
+
+enum RatingMode { TOTAL LEARNING CONTRIBUTION }
+
+type RatingLeaderboardEntry {
+  userId: ID!
+  displayName: String!
+  points: Int64!
+}
+
+type RatingLeaderboardPage {
+  entries: [RatingLeaderboardEntry!]!
+  nextCursor: String
+}
+
+type MyRating {
+  total: Int64!
+  learning: Int64!
+  contribution: Int64!
+}
+
+type ScoreHistoryEntry {
+  id: ID!
+  track: RatingMode!
+  reason: String!
+  points: Int64!
+  occurredAt: String!
+}
+
+type ScoreHistoryPage {
+  entries: [ScoreHistoryEntry!]!
+  nextCursor: String
+}
+
 type Query {
+  leaderboard(mode: RatingMode! = TOTAL, limit: Int! = 20, cursor: String): RatingLeaderboardPage!
+  myRating: MyRating!
+  scoreHistory(limit: Int! = 20, cursor: String): ScoreHistoryPage!
   materials(filter: MaterialCatalogFilter, limit: Int! = 20, cursor: String): MaterialCatalogPage
   material(id: ID!): Material
   publishedMaterial(id: ID!): Material
