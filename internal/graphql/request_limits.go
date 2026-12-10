@@ -11,6 +11,7 @@ import (
 )
 
 const graphqlJSONLimit = 1 << 20
+const cacheControlNoStore = "no-store"
 
 // boundedRequest проверяет весь bounded body до gqlgen, в том числе chunked upload.
 func boundedRequest(next http.Handler, timeout time.Duration) http.Handler {
@@ -19,7 +20,7 @@ func boundedRequest(next http.Handler, timeout time.Duration) http.Handler {
 	}
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("Cache-Control", cacheControlNoStore)
 		ctx, cancel := context.WithTimeout(r.Context(), timeout)
 		defer cancel()
 		r = r.WithContext(ctx)

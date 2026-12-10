@@ -1069,6 +1069,7 @@ type ComplexityRoot struct {
 		Feed                                func(childComplexity int, pagination *model.PaginationInput) int
 		GetUser                             func(childComplexity int, id string) int
 		ItCodeSubmission                    func(childComplexity int, id string) int
+		ItCodeSubmissionSource              func(childComplexity int, id string) int
 		ItSubmission                        func(childComplexity int, id string) int
 		ItTask                              func(childComplexity int, id string) int
 		ItTasks                             func(childComplexity int, filter *model.ITTaskFilter, pagination *model.PaginationInput) int
@@ -1491,6 +1492,7 @@ type QueryResolver interface {
 	ItSubmission(ctx context.Context, id string) (*model.ITSubmission, error)
 	MyITSubmissions(ctx context.Context, taskID *string, pagination *model.PaginationInput) (*model.ITSubmissionList, error)
 	ItCodeSubmission(ctx context.Context, id string) (*model.ITCodeSubmission, error)
+	ItCodeSubmissionSource(ctx context.Context, id string) (string, error)
 	MyITCodeSubmissions(ctx context.Context, taskID *string, pagination *model.PaginationInput) (*model.ITCodeSubmissionList, error)
 	TaskCollectionSources(ctx context.Context) (*model.TaskCollectionSources, error)
 	TaskCollectionJobs(ctx context.Context, unreadOnly *bool, pagination *model.PaginationInput) (*model.TaskCollectionJobList, error)
@@ -6299,6 +6301,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Query.ItCodeSubmission(childComplexity, args["id"].(string)), true
+	case "Query.itCodeSubmissionSource":
+		if e.complexity.Query.ItCodeSubmissionSource == nil {
+			break
+		}
+
+		args, err := ec.field_Query_itCodeSubmissionSource_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Query.ItCodeSubmissionSource(childComplexity, args["id"].(string)), true
 	case "Query.itSubmission":
 		if e.complexity.Query.ItSubmission == nil {
 			break
@@ -8658,6 +8671,8 @@ type Query {
   itSubmission(id: ID!): ITSubmission!
   myITSubmissions(taskId: ID, pagination: PaginationInput): ITSubmissionList!
   itCodeSubmission(id: ID!): ITCodeSubmission!
+  """Исходный код собственной программной попытки."""
+  itCodeSubmissionSource(id: ID!): String!
   myITCodeSubmissions(taskId: ID, pagination: PaginationInput): ITCodeSubmissionList!
   taskCollectionSources: TaskCollectionSources!
   taskCollectionJobs(unreadOnly: Boolean = false, pagination: PaginationInput): TaskCollectionJobList!
@@ -10598,6 +10613,17 @@ func (ec *executionContext) field_Query_feed_args(ctx context.Context, rawArgs m
 }
 
 func (ec *executionContext) field_Query_getUser_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id", ec.unmarshalNID2string)
+	if err != nil {
+		return nil, err
+	}
+	args["id"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Query_itCodeSubmissionSource_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
 	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id", ec.unmarshalNID2string)
@@ -38369,6 +38395,47 @@ func (ec *executionContext) fieldContext_Query_itCodeSubmission(ctx context.Cont
 	return fc, nil
 }
 
+func (ec *executionContext) _Query_itCodeSubmissionSource(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Query_itCodeSubmissionSource,
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.resolvers.Query().ItCodeSubmissionSource(ctx, fc.Args["id"].(string))
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Query_itCodeSubmissionSource(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Query_itCodeSubmissionSource_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Query_myITCodeSubmissions(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -56349,6 +56416,28 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 					}
 				}()
 				res = ec._Query_itCodeSubmission(ctx, field)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			rrm := func(ctx context.Context) graphql.Marshaler {
+				return ec.OperationContext.RootResolverMiddleware(ctx,
+					func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
+		case "itCodeSubmissionSource":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Query_itCodeSubmissionSource(ctx, field)
 				if res == graphql.Null {
 					atomic.AddUint32(&fs.Invalids, 1)
 				}

@@ -809,6 +809,16 @@ func (r *queryResolver) ItCodeSubmission(ctx context.Context, id string) (*model
 	return codeSubmissionModel(result), nil
 }
 
+// ItCodeSubmissionSource читает исходный код с проверенным контекстом пользователя.
+func (r *queryResolver) ItCodeSubmissionSource(ctx context.Context, id string) (string, error) {
+	actor, err := tasksActor(ctx, false)
+	if err != nil {
+		return "", err
+	}
+
+	return r.Tasks.GetCodeSubmissionSource(ctx, id, actor)
+}
+
 // MyITCodeSubmissions is the resolver for the myITCodeSubmissions field.
 func (r *queryResolver) MyITCodeSubmissions(ctx context.Context, taskID *string, pagination *model.PaginationInput) (*model.ITCodeSubmissionList, error) {
 	actor, err := tasksActor(ctx, false)
