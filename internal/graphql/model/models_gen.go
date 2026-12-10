@@ -1280,6 +1280,24 @@ type StartTaskCollectionInput struct {
 	MaxItemsPerSource *int     `json:"maxItemsPerSource,omitempty"`
 }
 
+type StudyActivityInput struct {
+	ClientEventID      string                `json:"clientEventId"`
+	SessionID          string                `json:"sessionId"`
+	ResourceKind       StudyActivityResource `json:"resourceKind"`
+	ResourceID         string                `json:"resourceId"`
+	ResourceRevisionID string                `json:"resourceRevisionId"`
+	Kind               StudyActivityKind     `json:"kind"`
+	OccurredAt         string                `json:"occurredAt"`
+	DurationSeconds    int                   `json:"durationSeconds"`
+	Visible            bool                  `json:"visible"`
+	Active             bool                  `json:"active"`
+}
+
+type StudyActivityReceipt struct {
+	ClientEventID   string `json:"clientEventId"`
+	AcceptedSeconds int    `json:"acceptedSeconds"`
+}
+
 type SubmitMaterialReviewInput struct {
 	ProposalID string                     `json:"proposalId"`
 	RevisionID string                     `json:"revisionId"`
@@ -3084,6 +3102,120 @@ func (e *RatingMode) UnmarshalJSON(b []byte) error {
 }
 
 func (e RatingMode) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+type StudyActivityKind string
+
+const (
+	StudyActivityKindView      StudyActivityKind = "VIEW"
+	StudyActivityKindStart     StudyActivityKind = "START"
+	StudyActivityKindHeartbeat StudyActivityKind = "HEARTBEAT"
+	StudyActivityKindFinish    StudyActivityKind = "FINISH"
+)
+
+var AllStudyActivityKind = []StudyActivityKind{
+	StudyActivityKindView,
+	StudyActivityKindStart,
+	StudyActivityKindHeartbeat,
+	StudyActivityKindFinish,
+}
+
+func (e StudyActivityKind) IsValid() bool {
+	switch e {
+	case StudyActivityKindView, StudyActivityKindStart, StudyActivityKindHeartbeat, StudyActivityKindFinish:
+		return true
+	}
+	return false
+}
+
+func (e StudyActivityKind) String() string {
+	return string(e)
+}
+
+func (e *StudyActivityKind) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = StudyActivityKind(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid StudyActivityKind", str)
+	}
+	return nil
+}
+
+func (e StudyActivityKind) MarshalGQL(w io.Writer) {
+	fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *StudyActivityKind) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e StudyActivityKind) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+type StudyActivityResource string
+
+const (
+	StudyActivityResourceContent StudyActivityResource = "CONTENT"
+	StudyActivityResourceTasks   StudyActivityResource = "TASKS"
+)
+
+var AllStudyActivityResource = []StudyActivityResource{
+	StudyActivityResourceContent,
+	StudyActivityResourceTasks,
+}
+
+func (e StudyActivityResource) IsValid() bool {
+	switch e {
+	case StudyActivityResourceContent, StudyActivityResourceTasks:
+		return true
+	}
+	return false
+}
+
+func (e StudyActivityResource) String() string {
+	return string(e)
+}
+
+func (e *StudyActivityResource) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = StudyActivityResource(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid StudyActivityResource", str)
+	}
+	return nil
+}
+
+func (e StudyActivityResource) MarshalGQL(w io.Writer) {
+	fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *StudyActivityResource) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e StudyActivityResource) MarshalJSON() ([]byte, error) {
 	var buf bytes.Buffer
 	e.MarshalGQL(&buf)
 	return buf.Bytes(), nil

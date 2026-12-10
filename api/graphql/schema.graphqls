@@ -695,7 +695,30 @@ type Query {
   accountExport(id: ID!): AccountExport!
 }
 
+
+enum StudyActivityResource { CONTENT TASKS }
+enum StudyActivityKind { VIEW START HEARTBEAT FINISH }
+
+input StudyActivityInput {
+  clientEventId: ID!
+  sessionId: ID!
+  resourceKind: StudyActivityResource!
+  resourceId: ID!
+  resourceRevisionId: ID!
+  kind: StudyActivityKind!
+  occurredAt: String!
+  durationSeconds: Int!
+  visible: Boolean!
+  active: Boolean!
+}
+
+type StudyActivityReceipt {
+  clientEventId: ID!
+  acceptedSeconds: Int!
+}
+
 type Mutation {
+  captureStudyActivity(input: StudyActivityInput!): StudyActivityReceipt!
   refreshSession: String
   createMaterialDraft(input: CreateMaterialDraftInput!): Material
   saveMaterialDraft(input: SaveMaterialDraftInput!): MaterialRevision
