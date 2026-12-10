@@ -547,3 +547,45 @@ func TestPublicTaskSearchReachesOwnerWithPagination(t *testing.T) {
 		t.Fatalf("search not forwarded: status=%d filter=%+v body=%s", response.Code, svc.filter, response.Body.String())
 	}
 }
+
+func TestTaskEstimateDistinguishesOmittedAndClearedValues(t *testing.T) {
+	t.Parallel()
+
+	const mutation = `mutation($input: ITTaskInput!) { updateITTask(id: "task-id", input: $input) { id estimatedMinutes } }`
+	for _, test := range []struct {
+		name     string
+		estimate string
+		wantJSON string
+		hasField bool
+	}{
+		{name: "preserve"},
+		{name: "clear", estimate: `,"estimatedMinutes":null`, wantJSON: "null", hasField: true},
+		{name: "update", estimate: `,"estimatedMinutes":10`, wantJSON: "10", hasField: true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			service := &tasksServiceStub{}
+			handler := Handler(nil, nil, service, slog.New(slog.NewTextHandler(io.Discard, nil)))
+			input := json.RawMessage(`{"title":"Test","statement":"Choose one","taskType":"single_choice","options":[]` + test.estimate + `}`)
+			body, err := json.Marshal(map[string]any{"query": mutation, "variables": map[string]any{"input": input}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			req := httptest.NewRequest(http.MethodPost, "/graphql", bytes.NewReader(body))
+			req.Header.Set("Content-Type", "application/json")
+			response := httptest.NewRecorder()
+			handler.ServeHTTP(response, req.WithContext(tasksContext("admin-id", []string{"admin"})))
+			encoded, err := json.Marshal(service.input)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var wire map[string]json.RawMessage
+			if err := json.Unmarshal(encoded, &wire); err != nil {
+				t.Fatal(err)
+			}
+			value, present := wire["estimated_minutes"]
+			if present != test.hasField || string(value) != test.wantJSON || bytes.Contains(response.Body.Bytes(), []byte(`"errors"`)) {
+				t.Fatalf("unexpected estimate: %s (%t), GraphQL response: %s", value, present, response.Body)
+			}
+		})
+	}
+}
