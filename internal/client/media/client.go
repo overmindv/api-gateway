@@ -30,7 +30,7 @@ type Client struct {
 
 // New создаёт internal HTTP client Media.
 func New(baseURL, token string, timeout time.Duration, log *slog.Logger) *Client {
-	httpClient := &http.Client{Timeout: timeout}
+	httpClient := httpx.NewHTTPClient("media", timeout)
 
 	return &Client{
 		http: httpClient,

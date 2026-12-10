@@ -28,7 +28,7 @@ type Client struct {
 
 // New создаёт защищённый internal client task-hunter.
 func New(baseURL, token string, timeout time.Duration, log *slog.Logger) *Client {
-	httpClient := &http.Client{Timeout: timeout}
+	httpClient := httpx.NewHTTPClient("taskhunter", timeout)
 
 	return &Client{
 		http: httpClient,

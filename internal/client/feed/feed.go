@@ -44,7 +44,7 @@ type Client struct {
 
 // New создаёт internal HTTP client Feed.
 func New(baseURL, token string, timeout time.Duration, log *slog.Logger) *Client {
-	httpClient := &http.Client{Timeout: timeout}
+	httpClient := httpx.NewHTTPClient("feed", timeout)
 
 	return &Client{
 		http: httpClient,
