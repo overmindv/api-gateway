@@ -211,3 +211,28 @@ func TestFrontendTopicsQueryFitsBudget(t *testing.T) {
 		t.Fatalf("topics page: %s calls=%d", body, calls.Load())
 	}
 }
+
+func TestAccountExportAcceptsOneCompleteArtifact(t *testing.T) {
+	t.Parallel()
+
+	const selection = `accountExport(id: "2f1d4a5e-3f6b-4d5a-8f2e-1c7d9a0b3e4f") {
+		profile { id email username firstName lastName birthDate phone avatarFileId
+			timezone locale publicName leaderboardVisible createdAt }
+		services { owner pages { userId watermark nextCursor
+			records { userId id kind occurredAt resourceId title text result } } }
+	}`
+	svc := &privacyStub{}
+	svc.export.Profile.Email = testPrivacyEmail
+	handler := Handler(svc, nil, nil, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	authenticated := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		handler.ServeHTTP(w, r.WithContext(practiceContext()))
+	})
+	single := practiceOperationRequest(t, authenticated, "{"+selection+"}", "", nil)
+	if !strings.Contains(single, testPrivacyEmail) {
+		t.Fatalf("expected the owner's export, got: %s", single)
+	}
+	doubled := practiceOperationRequest(t, handler, "{ one:"+selection+" two:"+selection+"}", "", nil)
+	if !strings.Contains(doubled, "COMPLEXITY_LIMIT_EXCEEDED") {
+		t.Fatalf("two full exports should exceed the operation budget: %s", doubled)
+	}
+}
