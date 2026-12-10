@@ -856,6 +856,7 @@ type ComplexityRoot struct {
 		SetMaterialReviewThreadResolved  func(childComplexity int, proposalID string, threadID string, resolved bool) int
 		SetMyAvatar                      func(childComplexity int, fileID *string) int
 		SetMyPracticeStatsPublic         func(childComplexity int, public bool) int
+		SetMyRatingVisibility            func(childComplexity int, visible bool) int
 		SetUserAdmin                     func(childComplexity int, id string, admin bool) int
 		SetUserAdminByUsername           func(childComplexity int, username string, admin bool) int
 		SkipLearnerDiagnostic            func(childComplexity int, goalID string, goalVersion int) int
@@ -1098,6 +1099,7 @@ type ComplexityRoot struct {
 		MyPracticeGoal                      func(childComplexity int) int
 		MyPracticeProgress                  func(childComplexity int) int
 		MyRating                            func(childComplexity int) int
+		MyRatingVisibility                  func(childComplexity int) int
 		PracticeLeaderboard                 func(childComplexity int, courseID *string) int
 		PracticePlan                        func(childComplexity int, topicIds []string, minutes int, sessionCount *int, goal *string) int
 		PracticeProgress                    func(childComplexity int, userID string) int
@@ -1344,6 +1346,7 @@ type ComplexityRoot struct {
 }
 
 type MutationResolver interface {
+	SetMyRatingVisibility(ctx context.Context, visible bool) (bool, error)
 	CaptureStudyActivity(ctx context.Context, input model.StudyActivityInput) (*model.StudyActivityReceipt, error)
 	RefreshSession(ctx context.Context) (*string, error)
 	CreateMaterialDraft(ctx context.Context, input model.CreateMaterialDraftInput) (*model.Material, error)
@@ -1432,6 +1435,7 @@ type MutationResolver interface {
 type QueryResolver interface {
 	Leaderboard(ctx context.Context, mode model.RatingMode, limit int, cursor *string) (*model.RatingLeaderboardPage, error)
 	MyRating(ctx context.Context) (*model.MyRating, error)
+	MyRatingVisibility(ctx context.Context) (bool, error)
 	ScoreHistory(ctx context.Context, limit int, cursor *string) (*model.ScoreHistoryPage, error)
 	Materials(ctx context.Context, filter *model.MaterialCatalogFilter, limit int, cursor *string) (*model.MaterialCatalogPage, error)
 	Material(ctx context.Context, id string) (*model.Material, error)
@@ -5230,6 +5234,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Mutation.SetMyPracticeStatsPublic(childComplexity, args["public"].(bool)), true
+	case "Mutation.setMyRatingVisibility":
+		if e.complexity.Mutation.SetMyRatingVisibility == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_setMyRatingVisibility_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Mutation.SetMyRatingVisibility(childComplexity, args["visible"].(bool)), true
 	case "Mutation.setUserAdmin":
 		if e.complexity.Mutation.SetUserAdmin == nil {
 			break
@@ -6578,6 +6593,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Query.MyRating(childComplexity), true
+	case "Query.myRatingVisibility":
+		if e.complexity.Query.MyRatingVisibility == nil {
+			break
+		}
+
+		return e.complexity.Query.MyRatingVisibility(childComplexity), true
 	case "Query.practiceLeaderboard":
 		if e.complexity.Query.PracticeLeaderboard == nil {
 			break
@@ -8575,6 +8596,7 @@ type ScoreHistoryPage {
 type Query {
   leaderboard(mode: RatingMode! = TOTAL, limit: Int! = 20, cursor: String): RatingLeaderboardPage!
   myRating: MyRating!
+  myRatingVisibility: Boolean!
   scoreHistory(limit: Int! = 20, cursor: String): ScoreHistoryPage!
   materials(filter: MaterialCatalogFilter, limit: Int! = 20, cursor: String): MaterialCatalogPage
   material(id: ID!): Material
@@ -8669,6 +8691,7 @@ type StudyActivityReceipt {
 }
 
 type Mutation {
+  setMyRatingVisibility(visible: Boolean!): Boolean!
   captureStudyActivity(input: StudyActivityInput!): StudyActivityReceipt!
   refreshSession: String
   createMaterialDraft(input: CreateMaterialDraftInput!): Material
@@ -10083,6 +10106,17 @@ func (ec *executionContext) field_Mutation_setMyPracticeStatsPublic_args(ctx con
 		return nil, err
 	}
 	args["public"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_setMyRatingVisibility_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "visible", ec.unmarshalNBoolean2bool)
+	if err != nil {
+		return nil, err
+	}
+	args["visible"] = arg0
 	return args, nil
 }
 
@@ -26461,6 +26495,47 @@ func (ec *executionContext) fieldContext_MediaUploadPart_expiresAt(_ context.Con
 	return fc, nil
 }
 
+func (ec *executionContext) _Mutation_setMyRatingVisibility(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Mutation_setMyRatingVisibility,
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.resolvers.Mutation().SetMyRatingVisibility(ctx, fc.Args["visible"].(bool))
+		},
+		nil,
+		ec.marshalNBoolean2bool,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Mutation_setMyRatingVisibility(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_setMyRatingVisibility_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Mutation_captureStudyActivity(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -35078,6 +35153,35 @@ func (ec *executionContext) fieldContext_Query_myRating(_ context.Context, field
 				return ec.fieldContext_MyRating_contribution(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type MyRating", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Query_myRatingVisibility(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Query_myRatingVisibility,
+		func(ctx context.Context) (any, error) {
+			return ec.resolvers.Query().MyRatingVisibility(ctx)
+		},
+		nil,
+		ec.marshalNBoolean2bool,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Query_myRatingVisibility(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
 		},
 	}
 	return fc, nil
@@ -53130,6 +53234,13 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 		switch field.Name {
 		case "__typename":
 			out.Values[i] = graphql.MarshalString("Mutation")
+		case "setMyRatingVisibility":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_setMyRatingVisibility(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		case "captureStudyActivity":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_captureStudyActivity(ctx, field)
@@ -55013,6 +55124,28 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 					}
 				}()
 				res = ec._Query_myRating(ctx, field)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			rrm := func(ctx context.Context) graphql.Marshaler {
+				return ec.OperationContext.RootResolverMiddleware(ctx,
+					func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
+		case "myRatingVisibility":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Query_myRatingVisibility(ctx, field)
 				if res == graphql.Null {
 					atomic.AddUint32(&fs.Invalids, 1)
 				}

@@ -18,19 +18,20 @@ type UserService interface {
 }
 
 type User struct {
-	ID           string   `json:"id"`
-	Email        string   `json:"email"`
-	Username     string   `json:"username"`
-	FirstName    string   `json:"firstName"`
-	LastName     string   `json:"lastName"`
-	BirthDate    *string  `json:"birthDate"`
-	Phone        *string  `json:"phone"`
-	AvatarFileID *string  `json:"avatarFileId"`
-	Roles        []string `json:"roles"`
-	IsAdmin      bool     `json:"isAdmin"`
-	IsSuperuser  bool     `json:"isSuperuser"`
-	CreatedAt    string   `json:"createdAt"`
-	UpdatedAt    string   `json:"updatedAt"`
+	LeaderboardVisible bool     `json:"leaderboardVisible"`
+	ID                 string   `json:"id"`
+	Email              string   `json:"email"`
+	Username           string   `json:"username"`
+	FirstName          string   `json:"firstName"`
+	LastName           string   `json:"lastName"`
+	BirthDate          *string  `json:"birthDate"`
+	Phone              *string  `json:"phone"`
+	AvatarFileID       *string  `json:"avatarFileId"`
+	Roles              []string `json:"roles"`
+	IsAdmin            bool     `json:"isAdmin"`
+	IsSuperuser        bool     `json:"isSuperuser"`
+	CreatedAt          string   `json:"createdAt"`
+	UpdatedAt          string   `json:"updatedAt"`
 }
 
 type PublicUser struct {
@@ -69,12 +70,13 @@ type LoginInput struct {
 }
 
 type UpdateUserInput struct {
-	Username       *string `json:"username,omitempty"`
-	FirstName      *string `json:"firstName,omitempty"`
-	LastName       *string `json:"lastName,omitempty"`
-	BirthDate      *string `json:"birthDate,omitempty"`
-	ClearBirthDate bool    `json:"clearBirthDate"`
-	Phone          *string `json:"phone,omitempty"`
+	LeaderboardVisible *bool   `json:"leaderboardVisible,omitempty"`
+	Username           *string `json:"username,omitempty"`
+	FirstName          *string `json:"firstName,omitempty"`
+	LastName           *string `json:"lastName,omitempty"`
+	BirthDate          *string `json:"birthDate,omitempty"`
+	ClearBirthDate     bool    `json:"clearBirthDate"`
+	Phone              *string `json:"phone,omitempty"`
 }
 
 type Error struct {

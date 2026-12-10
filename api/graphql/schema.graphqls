@@ -624,6 +624,7 @@ type ScoreHistoryPage {
 type Query {
   leaderboard(mode: RatingMode! = TOTAL, limit: Int! = 20, cursor: String): RatingLeaderboardPage!
   myRating: MyRating!
+  myRatingVisibility: Boolean!
   scoreHistory(limit: Int! = 20, cursor: String): ScoreHistoryPage!
   materials(filter: MaterialCatalogFilter, limit: Int! = 20, cursor: String): MaterialCatalogPage
   material(id: ID!): Material
@@ -718,6 +719,7 @@ type StudyActivityReceipt {
 }
 
 type Mutation {
+  setMyRatingVisibility(visible: Boolean!): Boolean!
   captureStudyActivity(input: StudyActivityInput!): StudyActivityReceipt!
   refreshSession: String
   createMaterialDraft(input: CreateMaterialDraftInput!): Material
