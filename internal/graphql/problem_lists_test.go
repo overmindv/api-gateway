@@ -58,19 +58,32 @@ func (f *problemListCandidates) GetProblemList(_ context.Context, _ string, acto
 func TestProblemListIsPublicForAuthenticatedUsers(t *testing.T) {
 	t.Parallel()
 
-	fake := &problemListCandidates{detail: tasks.ProblemListDetail{
-		ProblemListSummary: tasks.ProblemListSummary{
-			ID: "list-1", Name: "Top 100", SourceID: "leetcode",
-			SourceURL: "https://leetcode.com/problem-list/abc", Truncated: true, MemberCount: 1,
+	fake := &problemListCandidates{
+		detail: tasks.ProblemListDetail{
+			ProblemListSummary: tasks.ProblemListSummary{
+				ID:          "list-1",
+				Name:        "Top 100",
+				SourceID:    "leetcode",
+				SourceURL:   "https://leetcode.com/problem-list/abc",
+				Truncated:   true,
+				MemberCount: 1,
+			},
+			PendingCandidates: 5,
+			Members: []tasks.ProblemListMember{{
+				TaskID:     "task-1",
+				Title:      "Two Sum",
+				Difficulty: "easy",
+				Status:     "published",
+			}},
 		},
-		PendingCandidates: 5,
-		Members: []tasks.ProblemListMember{{
-			TaskID: "task-1", Title: "Two Sum", Difficulty: "easy", Status: "published",
-		}},
+	}
+	r := &queryResolver{&Resolver{
+		Candidates: fake,
 	}}
-	r := &queryResolver{&Resolver{Candidates: fake}}
 	studentCtx := middleware.ContextWithAuth(context.Background(), middleware.AuthInfo{
-		UserID: "student-1", Token: "jwt", Roles: []string{"student"},
+		UserID: "student-1",
+		Token:  "jwt",
+		Roles:  []string{"student"},
 	})
 
 	public, err := r.ProblemList(studentCtx, "list-1")
@@ -85,7 +98,9 @@ func TestProblemListIsPublicForAuthenticatedUsers(t *testing.T) {
 	}
 
 	adminCtx := middleware.ContextWithAuth(context.Background(), middleware.AuthInfo{
-		UserID: "admin-1", Token: "jwt", Roles: []string{"admin"},
+		UserID: "admin-1",
+		Token:  "jwt",
+		Roles:  []string{"admin"},
 	})
 	moderated, err := r.ProblemList(adminCtx, "list-1")
 	if err != nil {
@@ -104,7 +119,9 @@ func TestProblemListIsPublicForAuthenticatedUsers(t *testing.T) {
 func TestProblemListsRequiresAuthentication(t *testing.T) {
 	t.Parallel()
 
-	r := &queryResolver{&Resolver{Candidates: &problemListCandidates{}}}
+	r := &queryResolver{&Resolver{
+		Candidates: &problemListCandidates{},
+	}}
 	if _, err := r.ProblemLists(context.Background(), nil); err == nil {
 		t.Fatal("анонимный запрос подборок не отклонён")
 	}

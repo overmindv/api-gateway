@@ -34,7 +34,9 @@ func TestCaptureStudyActivityKeepsTheVerifiedActorAndStableEvent(t *testing.T) {
 	mutation := fmt.Sprintf(`mutation { captureStudyActivity(input: {clientEventId:"%s",sessionId:"session",resourceKind:CONTENT,resourceId:"r",resourceRevisionId:"v",kind:HEARTBEAT,occurredAt:"2026-12-10T00:00:00Z",durationSeconds:20,visible:true,active:true}) { clientEventId acceptedSeconds } }`, event)
 	body, err := json.Marshal(struct {
 		Query string `json:"query"`
-	}{Query: mutation})
+	}{
+		Query: mutation,
+	})
 	if err != nil {
 		t.Fatal(err)
 	}

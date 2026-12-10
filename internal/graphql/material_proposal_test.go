@@ -23,9 +23,16 @@ const (
 
 func proposalFixture(source string) *pb.ChangeProposal {
 	return &pb.ChangeProposal{
-		Id: proposalFixtureID, ContentItemId: materialFixtureID, BaseRevisionId: materialPublishedID,
-		AuthorId: materialReader, Status: "open",
-		Head: &pb.ChangeProposalRevision{Id: proposalHeadID, Ordinal: 1, Source: source},
+		Id:             proposalFixtureID,
+		ContentItemId:  materialFixtureID,
+		BaseRevisionId: materialPublishedID,
+		AuthorId:       materialReader,
+		Status:         "open",
+		Head: &pb.ChangeProposalRevision{
+			Id:      proposalHeadID,
+			Ordinal: 1,
+			Source:  source,
+		},
 	}
 }
 
@@ -41,7 +48,9 @@ func (materialRPCFixture) SubmitInitialPublication(ctx context.Context, req *pb.
 	proposal.BaseRevisionId = materialDraftID
 	proposal.InitialPublication = true
 
-	return &pb.SubmitInitialPublicationResponse{Proposal: proposal}, nil
+	return &pb.SubmitInitialPublicationResponse{
+		Proposal: proposal,
+	}, nil
 }
 
 func (materialRPCFixture) OpenChangeProposal(ctx context.Context, req *pb.OpenChangeProposalRequest) (*pb.OpenChangeProposalResponse, error) {
@@ -55,7 +64,9 @@ func (materialRPCFixture) OpenChangeProposal(ctx context.Context, req *pb.OpenCh
 		return nil, status.Error(codes.InvalidArgument, proposalDetail)
 	}
 
-	return &pb.OpenChangeProposalResponse{Proposal: proposalFixture(req.GetSource())}, nil
+	return &pb.OpenChangeProposalResponse{
+		Proposal: proposalFixture(req.GetSource()),
+	}, nil
 }
 
 func (materialRPCFixture) GetChangeProposal(ctx context.Context, req *pb.GetChangeProposalRequest) (*pb.GetChangeProposalResponse, error) {
@@ -73,7 +84,9 @@ func (materialRPCFixture) GetChangeProposal(ctx context.Context, req *pb.GetChan
 		return nil, status.Error(codes.NotFound, proposalDetail)
 	}
 
-	return &pb.GetChangeProposalResponse{Proposal: proposal}, nil
+	return &pb.GetChangeProposalResponse{
+		Proposal: proposal,
+	}, nil
 }
 
 func (materialRPCFixture) AppendChangeProposalRevision(ctx context.Context, req *pb.AppendChangeProposalRevisionRequest) (*pb.AppendChangeProposalRevisionResponse, error) {
@@ -87,7 +100,9 @@ func (materialRPCFixture) AppendChangeProposalRevision(ctx context.Context, req 
 	proposal.Head.Ordinal, proposal.Head.ParentRevisionId = 2, proposalHeadID
 	proposal.Head.Id = materialDraftID
 
-	return &pb.AppendChangeProposalRevisionResponse{Proposal: proposal}, nil
+	return &pb.AppendChangeProposalRevisionResponse{
+		Proposal: proposal,
+	}, nil
 }
 
 func (materialRPCFixture) CloseChangeProposal(ctx context.Context, req *pb.CloseChangeProposalRequest) (*pb.CloseChangeProposalResponse, error) {
@@ -97,7 +112,9 @@ func (materialRPCFixture) CloseChangeProposal(ctx context.Context, req *pb.Close
 	proposal := proposalFixture(proposalText)
 	proposal.Status = "closed"
 
-	return &pb.CloseChangeProposalResponse{Proposal: proposal}, nil
+	return &pb.CloseChangeProposalResponse{
+		Proposal: proposal,
+	}, nil
 }
 
 func (materialRPCFixture) ListChangeProposalHistory(ctx context.Context, req *pb.ListChangeProposalHistoryRequest) (*pb.ListChangeProposalHistoryResponse, error) {
@@ -108,9 +125,17 @@ func (materialRPCFixture) ListChangeProposalHistory(ctx context.Context, req *pb
 		return nil, status.Error(codes.Internal, proposalDetail)
 	}
 
-	return &pb.ListChangeProposalHistoryResponse{NextBeforeOrdinal: 1, Entries: []*pb.ChangeProposalHistoryEntry{
-		{Id: proposalHeadID, BaseRevisionId: materialPublishedID, Ordinal: 2, AuthorId: materialReader},
-	}}, nil
+	return &pb.ListChangeProposalHistoryResponse{
+		NextBeforeOrdinal: 1,
+		Entries: []*pb.ChangeProposalHistoryEntry{
+			{
+				Id:             proposalHeadID,
+				BaseRevisionId: materialPublishedID,
+				Ordinal:        2,
+				AuthorId:       materialReader,
+			},
+		},
+	}, nil
 }
 
 func (materialRPCFixture) GetChangeProposalDiff(ctx context.Context, req *pb.GetChangeProposalDiffRequest) (*pb.GetChangeProposalDiffResponse, error) {
@@ -118,7 +143,11 @@ func (materialRPCFixture) GetChangeProposalDiff(ctx context.Context, req *pb.Get
 		return nil, status.Error(codes.NotFound, proposalDetail)
 	}
 
-	return &pb.GetChangeProposalDiffResponse{BaseRevisionId: materialPublishedID, RevisionId: proposalHeadID, UnifiedDiff: "+" + proposalText}, nil
+	return &pb.GetChangeProposalDiffResponse{
+		BaseRevisionId: materialPublishedID,
+		RevisionId:     proposalHeadID,
+		UnifiedDiff:    "+" + proposalText,
+	}, nil
 }
 
 func checkProposalGraphQL(t *testing.T, run func(string, string, ...string)) {

@@ -12,8 +12,12 @@ func TestITCodeSubmissionPassesSQLiteLanguage(t *testing.T) {
 	t.Parallel()
 
 	stub := &tasksServiceStub{}
-	root := &Resolver{Tasks: stub}
-	mutation := &mutationResolver{Resolver: root}
+	root := &Resolver{
+		Tasks: stub,
+	}
+	mutation := &mutationResolver{
+		Resolver: root,
+	}
 	ctx := tasksContext(testUserID, []string{"student"})
 	_, err := mutation.SubmitITTaskCode(ctx, "task-id", model.ITCodeSubmissionInput{
 		TaskVersionID:  "version-id",

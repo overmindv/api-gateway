@@ -34,7 +34,11 @@ func TestQueryLimitsRejectBeforeFanout(t *testing.T) {
 	for i := 0; i < 18; i++ {
 		deep = "children { " + deep + " }"
 	}
-	for _, tc := range []struct{ name, query, code string }{
+	for _, tc := range []struct {
+		name  string
+		query string
+		code  string
+	}{
 		{"aliases", "{" + aliases + "}", "OPERATION_LIMIT_EXCEEDED"},
 		{"fragments", "{...Many} fragment Many on Query {" + aliases + "}", "OPERATION_LIMIT_EXCEEDED"},
 		{"pagination", "{topics(pagination:{limit:100000}){id title}}", "COMPLEXITY_LIMIT_EXCEEDED"},
@@ -60,7 +64,11 @@ func TestQueryHTTPBounds(t *testing.T) {
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	h := Handler(nil, nil, nil, log)
 	valid := `{"query":"{__typename}"}`
-	for _, tc := range []struct{ name, body, code string }{
+	for _, tc := range []struct {
+		name string
+		body string
+		code string
+	}{
 		{"exact", valid + strings.Repeat(" ", (1<<20)-len(valid)), "Query"},
 		{"too large", valid + strings.Repeat(" ", (1<<20)-len(valid)+1), "REQUEST_TOO_LARGE"},
 		{"batch", `[{"query":"{__typename}"}]`, "BATCH_NOT_ALLOWED"},
@@ -98,7 +106,9 @@ func TestQueryDeadlineCancelsUpstream(t *testing.T) {
 	upstream := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { <-r.Context().Done(); close(canceled) }))
 	defer upstream.Close()
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	h := HandlerWithRecommendationsAndMetrics(nil, entities.New(upstream.URL, time.Second, log), nil, nil, nil, nil, nil, log, nil, HandlerOptions{RequestTimeout: 100 * time.Millisecond})
+	h := HandlerWithRecommendationsAndMetrics(nil, entities.New(upstream.URL, time.Second, log), nil, nil, nil, nil, nil, log, nil, HandlerOptions{
+		RequestTimeout: 100 * time.Millisecond,
+	})
 	payload, _ := json.Marshal(map[string]string{"query": "{topics {id}}"})
 	req := httptest.NewRequest("POST", "/graphql", bytes.NewReader(payload)).WithContext(context.Background())
 	req.Header.Set("Content-Type", "application/json")
@@ -123,26 +133,52 @@ func TestASTBoundaryAndExpandedFragments(t *testing.T) {
 	for i := 0; i < 20; i++ {
 		roots += fmt.Sprintf("a%d:__typename ", i)
 	}
-	for _, tc := range []struct {
-		query   string
-		allowed bool
-	}{
-		{"{" + roots + "}", true}, {"{" + roots + "extra:__typename}", false},
-		{`{__type(name:"Query"){` + strings.Repeat("name ", 999) + "}}", true},
-		{`{__type(name:"Query"){` + strings.Repeat("name ", 1000) + "}}", false},
-	} {
-		body := practiceOperationRequest(t, h, tc.query, "", nil)
-		rejected := strings.Contains(body, "OPERATION_LIMIT_EXCEEDED")
-		if rejected == tc.allowed {
-			t.Fatalf("allowed=%v: %s", tc.allowed, body)
-		}
-	}
-	query := `{__type(name:"Query"){...F10}} fragment F0 on __Type {name}`
+
+	// Двойная ссылка на предыдущий фрагмент превышает лимит только после раскрытия.
+	fragments := `{__type(name:"Query"){...F10}} fragment F0 on __Type {name}`
 	for i := 1; i <= 10; i++ {
-		query += fmt.Sprintf(" fragment F%d on __Type {...F%d ...F%d}", i, i-1, i-1)
+		fragments += fmt.Sprintf(" fragment F%d on __Type {...F%d ...F%d}", i, i-1, i-1)
 	}
-	if body := practiceOperationRequest(t, h, query, "", nil); !strings.Contains(body, "OPERATION_LIMIT_EXCEEDED") {
-		t.Fatalf("fragment expansion: %s", body)
+
+	tests := []struct {
+		name     string
+		query    string
+		rejected bool
+	}{
+		{
+			name:  "root field limit",
+			query: "{" + roots + "}",
+		},
+		{
+			name:     "too many root fields",
+			query:    "{" + roots + "extra:__typename}",
+			rejected: true,
+		},
+		{
+			name:  "field count limit",
+			query: `{__type(name:"Query"){` + strings.Repeat("name ", 999) + "}}",
+		},
+		{
+			name:     "too many fields",
+			query:    `{__type(name:"Query"){` + strings.Repeat("name ", 1000) + "}}",
+			rejected: true,
+		},
+		{
+			name:     "too many expanded fragment fields",
+			query:    fragments,
+			rejected: true,
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			body := practiceOperationRequest(t, h, test.query, "", nil)
+			if rejected := strings.Contains(body, "OPERATION_LIMIT_EXCEEDED"); rejected != test.rejected {
+				t.Fatalf("rejected = %v, want %v: %s", rejected, test.rejected, body)
+			}
+		})
 	}
 }
 

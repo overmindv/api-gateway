@@ -32,8 +32,14 @@ func TestProblemListClientRoutesByRole(t *testing.T) {
 	}))
 	defer server.Close()
 	client := New(server.URL, time.Second, slog.New(slog.NewTextHandler(io.Discard, nil)))
-	student := Actor{UserID: "00000000-0000-4000-8000-000000000001", Roles: []string{"student"}}
-	admin := Actor{UserID: "00000000-0000-4000-8000-000000000002", Roles: []string{"admin"}}
+	student := Actor{
+		UserID: "00000000-0000-4000-8000-000000000001",
+		Roles:  []string{"student"},
+	}
+	admin := Actor{
+		UserID: "00000000-0000-4000-8000-000000000002",
+		Roles:  []string{"admin"},
+	}
 
 	if _, err := client.ListProblemLists(context.Background(), 10, 0, student); err != nil {
 		t.Fatal(err)
@@ -83,7 +89,9 @@ func TestActorIsAdmin(t *testing.T) {
 	for name, testCase := range cases {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			if got := (Actor{Roles: testCase.roles}).IsAdmin(); got != testCase.want {
+			if got := (Actor{
+				Roles: testCase.roles,
+			}).IsAdmin(); got != testCase.want {
 				t.Fatalf("IsAdmin(%v) = %v", testCase.roles, got)
 			}
 		})

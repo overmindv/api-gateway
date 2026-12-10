@@ -25,8 +25,14 @@ func TestDependencyTransportRetriesOnlySafeRead(t *testing.T) {
 		method string
 		want   int
 	}{
-		{method: http.MethodGet, want: 2},
-		{method: http.MethodPost, want: 1},
+		{
+			method: http.MethodGet,
+			want:   2,
+		},
+		{
+			method: http.MethodPost,
+			want:   1,
+		},
 	} {
 		t.Run(test.method, func(t *testing.T) {
 			t.Parallel()
@@ -38,7 +44,10 @@ func TestDependencyTransportRetriesOnlySafeRead(t *testing.T) {
 					status = http.StatusOK
 				}
 
-				return &http.Response{StatusCode: status, Body: io.NopCloser(strings.NewReader(""))}, nil
+				return &http.Response{
+					StatusCode: status,
+					Body:       io.NopCloser(strings.NewReader("")),
+				}, nil
 			})
 			transport := newDependencyTransport("fixture", base, 1)
 			request, err := http.NewRequestWithContext(t.Context(), test.method, "http://service", nil)
@@ -63,7 +72,10 @@ func TestDependencyTransportBoundsPendingResponses(t *testing.T) {
 	base := roundTripFunc(func(*http.Request) (*http.Response, error) {
 		calls++
 
-		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(""))}, nil
+		return &http.Response{
+			StatusCode: http.StatusOK,
+			Body:       io.NopCloser(strings.NewReader("")),
+		}, nil
 	})
 	transport := newDependencyTransport("fixture", base, 1)
 	request, err := http.NewRequestWithContext(t.Context(), http.MethodGet, "http://service", nil)
@@ -110,7 +122,10 @@ func TestDependencyTransportCreatesSafeChildSpan(t *testing.T) {
 		propagated = trace.SpanContextFromContext(propagation.TraceContext{}.Extract(
 			t.Context(), propagation.HeaderCarrier(request.Header)))
 
-		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(""))}, nil
+		return &http.Response{
+			StatusCode: http.StatusOK,
+			Body:       io.NopCloser(strings.NewReader("")),
+		}, nil
 	})
 	transport := newDependencyTransport("tasks", base, 1)
 	transport.tracer = tracer

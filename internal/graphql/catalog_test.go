@@ -56,13 +56,19 @@ func (s *catalogStub) UpdateTopic(_ context.Context, _ string, input entities.To
 func TestCreateUniversityRequiresAdmin(t *testing.T) {
 	t.Parallel()
 	stub := &catalogStub{}
-	resolver := &mutationResolver{Resolver: &Resolver{Catalog: stub}}
+	resolver := &mutationResolver{
+		Resolver: &Resolver{
+			Catalog: stub,
+		},
+	}
 	ctx := middleware.ContextWithAuth(context.Background(), middleware.AuthInfo{
 		UserID: testUserID,
 		Token:  "token",
 		Roles:  []string{"student"},
 	})
-	_, err := resolver.CreateUniversity(ctx, model.CreateUniversityInput{Name: "НИУ ВШЭ"})
+	_, err := resolver.CreateUniversity(ctx, model.CreateUniversityInput{
+		Name: "НИУ ВШЭ",
+	})
 	if !errors.Is(err, apperror.ErrPermissionDenied) {
 		t.Fatalf("ожидалась ошибка доступа, получено %v", err)
 	}
@@ -74,13 +80,19 @@ func TestCreateUniversityRequiresAdmin(t *testing.T) {
 func TestCreateUniversityCallsEntitiesForAdmin(t *testing.T) {
 	t.Parallel()
 	stub := &catalogStub{}
-	resolver := &mutationResolver{Resolver: &Resolver{Catalog: stub}}
+	resolver := &mutationResolver{
+		Resolver: &Resolver{
+			Catalog: stub,
+		},
+	}
 	ctx := middleware.ContextWithAuth(context.Background(), middleware.AuthInfo{
 		UserID: testUserID,
 		Token:  "token",
 		Roles:  []string{"admin"},
 	})
-	result, err := resolver.CreateUniversity(ctx, model.CreateUniversityInput{Name: "НИУ ВШЭ"})
+	result, err := resolver.CreateUniversity(ctx, model.CreateUniversityInput{
+		Name: "НИУ ВШЭ",
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -92,7 +104,11 @@ func TestCreateUniversityCallsEntitiesForAdmin(t *testing.T) {
 func TestUpdateCatalogBindingsCanBeCleared(t *testing.T) {
 	t.Parallel()
 	stub := &catalogStub{}
-	resolver := &mutationResolver{Resolver: &Resolver{Catalog: stub}}
+	resolver := &mutationResolver{
+		Resolver: &Resolver{
+			Catalog: stub,
+		},
+	}
 	ctx := middleware.ContextWithAuth(context.Background(), middleware.AuthInfo{
 		UserID: testUserID,
 		Token:  "token",
@@ -100,34 +116,50 @@ func TestUpdateCatalogBindingsCanBeCleared(t *testing.T) {
 	})
 	clear := true
 
-	if _, err := resolver.UpdateProgram(ctx, "program-id", model.UpdateProgramInput{Name: "Program", ClearUniversity: &clear}); err != nil {
+	if _, err := resolver.UpdateProgram(ctx, "program-id", model.UpdateProgramInput{
+		Name:            "Program",
+		ClearUniversity: &clear,
+	}); err != nil {
 		t.Fatal(err)
 	}
 	if stub.program.UniversityID != nil || stub.program.KeepUniversityID {
 		t.Fatalf("university_id должен быть nil, получено %v", stub.program.UniversityID)
 	}
 
-	if _, err := resolver.UpdateCourse(ctx, "course-id", model.UpdateCourseInput{Name: "Course", ClearProgram: &clear}); err != nil {
+	if _, err := resolver.UpdateCourse(ctx, "course-id", model.UpdateCourseInput{
+		Name:         "Course",
+		ClearProgram: &clear,
+	}); err != nil {
 		t.Fatal(err)
 	}
 	if stub.course.ProgramID != nil || stub.course.KeepProgramID {
 		t.Fatalf("program_id должен быть nil, получено %v", stub.course.ProgramID)
 	}
 
-	if _, err := resolver.UpdateTopic(ctx, "topic-id", model.UpdateTopicInput{Title: "Topic", ClearCourse: &clear, ClearParentTopic: &clear}); err != nil {
+	if _, err := resolver.UpdateTopic(ctx, "topic-id", model.UpdateTopicInput{
+		Title:            "Topic",
+		ClearCourse:      &clear,
+		ClearParentTopic: &clear,
+	}); err != nil {
 		t.Fatal(err)
 	}
 	if stub.topic.CourseID != nil || stub.topic.ParentTopicID != nil || stub.topic.KeepCourseID || stub.topic.KeepParentTopicID {
 		t.Fatalf("topic IDs должны быть nil, получено course=%v parent=%v", stub.topic.CourseID, stub.topic.ParentTopicID)
 	}
 
-	if _, err := resolver.UpdateProgram(ctx, "program-id", model.UpdateProgramInput{Name: "Renamed"}); err != nil || !stub.program.KeepUniversityID {
+	if _, err := resolver.UpdateProgram(ctx, "program-id", model.UpdateProgramInput{
+		Name: "Renamed",
+	}); err != nil || !stub.program.KeepUniversityID {
 		t.Fatalf("переименование должно сохранить университет: %v", err)
 	}
-	if _, err := resolver.UpdateCourse(ctx, "course-id", model.UpdateCourseInput{Name: "Renamed"}); err != nil || !stub.course.KeepProgramID {
+	if _, err := resolver.UpdateCourse(ctx, "course-id", model.UpdateCourseInput{
+		Name: "Renamed",
+	}); err != nil || !stub.course.KeepProgramID {
 		t.Fatalf("переименование должно сохранить программу: %v", err)
 	}
-	if _, err := resolver.UpdateTopic(ctx, "topic-id", model.UpdateTopicInput{Title: "Renamed"}); err != nil || !stub.topic.KeepCourseID || !stub.topic.KeepParentTopicID {
+	if _, err := resolver.UpdateTopic(ctx, "topic-id", model.UpdateTopicInput{
+		Title: "Renamed",
+	}); err != nil || !stub.topic.KeepCourseID || !stub.topic.KeepParentTopicID {
 		t.Fatalf("переименование должно сохранить курс и родительскую тему: %v", err)
 	}
 }

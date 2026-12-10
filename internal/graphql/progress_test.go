@@ -30,7 +30,13 @@ type progressTasksStub struct {
 func (s *progressTasksStub) MyProgress(_ context.Context, actor tasks.Actor) (tasks.Progress, error) {
 	s.actor = actor
 
-	return tasks.Progress{UserID: actor.UserID, Public: s.public, Score: 30, Daily: []tasks.ProgressDay{}, ByDifficulty: []tasks.ProgressDifficulty{}}, nil
+	return tasks.Progress{
+		UserID:       actor.UserID,
+		Public:       s.public,
+		Score:        30,
+		Daily:        []tasks.ProgressDay{},
+		ByDifficulty: []tasks.ProgressDifficulty{},
+	}, nil
 }
 func (s *progressTasksStub) UserProgress(_ context.Context, _ string, actor tasks.Actor) (*tasks.Progress, error) {
 	s.actor = actor
@@ -58,14 +64,23 @@ func (s *progressTasksStub) RatedUsers(_ context.Context, topics *[]string, limi
 	return s.candidates[offset:end], nil
 }
 
-type progressUsersStub struct{ users.UserService }
+type progressUsersStub struct {
+	users.UserService
+}
 
 func (s *progressUsersStub) GetPublicUser(_ context.Context, id string) (*users.PublicUser, error) {
 	if id == progressDeleted {
-		return nil, &users.Error{Code: "NOT_FOUND"}
+		return nil, &users.Error{
+			Code: "NOT_FOUND",
+		}
 	}
 
-	return &users.PublicUser{ID: id, Username: "learner", FirstName: "Иван", LastName: "Петров"}, nil
+	return &users.PublicUser{
+		ID:        id,
+		Username:  "learner",
+		FirstName: "Иван",
+		LastName:  "Петров",
+	}, nil
 }
 
 type progressCatalogStub struct {
@@ -74,7 +89,9 @@ type progressCatalogStub struct {
 }
 
 func (s *progressCatalogStub) GetCourse(_ context.Context, id string) (entities.Course, error) {
-	return entities.Course{ID: id}, nil
+	return entities.Course{
+		ID: id,
+	}, nil
 }
 func (s *progressCatalogStub) ListTopics(_ context.Context, _ string, _ entities.ListOptions) ([]entities.Topic, error) {
 	return s.topics, nil
@@ -84,7 +101,10 @@ func TestProgressResolversRequireAuthenticatedActor(t *testing.T) {
 	t.Parallel()
 
 	service := &progressTasksStub{}
-	r := &Resolver{Tasks: service, Users: &progressUsersStub{}}
+	r := &Resolver{
+		Tasks: service,
+		Users: &progressUsersStub{},
+	}
 	if _, err := (&queryResolver{r}).MyPracticeProgress(context.Background()); !errors.Is(err, apperror.ErrUnauthenticated) {
 		t.Fatalf("my progress auth: %v", err)
 	}
@@ -103,7 +123,10 @@ func TestProgressOwnPrivatePeerAndVisibility(t *testing.T) {
 	t.Parallel()
 
 	service := &progressTasksStub{}
-	r := &Resolver{Tasks: service, Users: &progressUsersStub{}}
+	r := &Resolver{
+		Tasks: service,
+		Users: &progressUsersStub{},
+	}
 	ctx := practiceContext()
 	mine, err := (&queryResolver{r}).MyPracticeProgress(ctx)
 	if err != nil || mine.Score != 30 || mine.Public || service.actor.UserID != practiceUser {
@@ -122,13 +145,34 @@ func TestProgressOwnPrivatePeerAndVisibility(t *testing.T) {
 func TestPracticeLeaderboardSkipsDeletedAndRanksVisibleTies(t *testing.T) {
 	t.Parallel()
 
-	service := &progressTasksStub{candidates: []tasks.RatedUser{
-		{UserID: progressDeleted, Score: 50, SolvedTasks: 2},
-		{UserID: progressPeerA, Score: 40, SolvedTasks: 2},
-		{UserID: progressPeerB, Score: 40, SolvedTasks: 2},
-		{UserID: progressPeerC, Score: 10, SolvedTasks: 1},
-	}}
-	r := &Resolver{Tasks: service, Users: &progressUsersStub{}}
+	service := &progressTasksStub{
+		candidates: []tasks.RatedUser{
+			{
+				UserID:      progressDeleted,
+				Score:       50,
+				SolvedTasks: 2,
+			},
+			{
+				UserID:      progressPeerA,
+				Score:       40,
+				SolvedTasks: 2,
+			},
+			{
+				UserID:      progressPeerB,
+				Score:       40,
+				SolvedTasks: 2,
+			},
+			{
+				UserID:      progressPeerC,
+				Score:       10,
+				SolvedTasks: 1,
+			},
+		},
+	}
+	r := &Resolver{
+		Tasks: service,
+		Users: &progressUsersStub{},
+	}
 	rows, err := (&queryResolver{r}).PracticeLeaderboard(practiceContext(), nil)
 	if err != nil || len(rows) != 3 {
 		t.Fatalf("rating=%+v err=%v", rows, err)
@@ -146,9 +190,25 @@ func TestPracticeLeaderboardCourseIncludesArchivedAndEmpty(t *testing.T) {
 
 	course := progressCourse
 	topic := progressTopic
-	service := &progressTasksStub{candidates: []tasks.RatedUser{{UserID: progressPeerA, Score: 20, SolvedTasks: 1}}}
-	catalog := &progressCatalogStub{topics: []entities.Topic{{ID: topic, CourseID: &course, Status: "archived"}}}
-	r := &Resolver{Tasks: service, Users: &progressUsersStub{}, Catalog: catalog}
+	service := &progressTasksStub{
+		candidates: []tasks.RatedUser{{
+			UserID:      progressPeerA,
+			Score:       20,
+			SolvedTasks: 1,
+		}},
+	}
+	catalog := &progressCatalogStub{
+		topics: []entities.Topic{{
+			ID:       topic,
+			CourseID: &course,
+			Status:   "archived",
+		}},
+	}
+	r := &Resolver{
+		Tasks:   service,
+		Users:   &progressUsersStub{},
+		Catalog: catalog,
+	}
 	rows, err := (&queryResolver{r}).PracticeLeaderboard(practiceContext(), &course)
 	if err != nil || len(rows) != 1 || service.topics == nil || len(*service.topics) != 1 || (*service.topics)[0] != topic {
 		t.Fatalf("archived course topic lost: rows=%+v topics=%v err=%v", rows, service.topics, err)

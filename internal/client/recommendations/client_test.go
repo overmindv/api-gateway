@@ -50,10 +50,20 @@ func TestPracticePlanUsesServiceTokenAndMinimalContract(t *testing.T) {
 		_, _ = io.WriteString(w, `{"policy_version":"practice-v1","total_minutes":10,"warnings":[],"items":[{"task_id":"task","task_version_id":"version","topic_id":"topic","title":"Task","difficulty":"easy","task_type":"single_choice","estimated_minutes":10,"reason_code":"START_TOPIC"}]}`)
 	}))
 	defer upstream.Close()
-	ctx := middleware.ContextWithAuth(context.Background(), middleware.AuthInfo{UserID: "verified-user", Token: "user-jwt", Roles: []string{"admin"}})
+	ctx := middleware.ContextWithAuth(context.Background(), middleware.AuthInfo{
+		UserID: "verified-user",
+		Token:  "user-jwt",
+		Roles:  []string{"admin"},
+	})
 	ctx = middleware.WithRequestID(ctx, "request-id")
 	client := New(upstream.URL, "service-secret", time.Second, slog.New(slog.NewTextHandler(io.Discard, nil)))
-	result, err := client.PracticePlan(ctx, Request{TopicIDs: []string{"topic"}, Minutes: 60, Topics: []Topic{}, Tasks: []Task{}, Evidence: []Evidence{}}, "verified-user")
+	result, err := client.PracticePlan(ctx, Request{
+		TopicIDs: []string{"topic"},
+		Minutes:  60,
+		Topics:   []Topic{},
+		Tasks:    []Task{},
+		Evidence: []Evidence{},
+	}, "verified-user")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -142,8 +152,14 @@ func TestLearnerCallRejectsUnknownUpstreamCode(t *testing.T) {
 	defer upstream.Close()
 
 	client := New(upstream.URL, "service-secret", time.Second, slog.New(slog.NewTextHandler(io.Discard, nil)))
-	ctx := middleware.ContextWithAuth(context.Background(), middleware.AuthInfo{UserID: testLearnerActor, Token: "jwt"})
-	_, err := client.SaveLearnerProfile(ctx, AvailabilityInput{WeeklyMinutes: 60, Timezone: "UTC"}, "request-id", 1)
+	ctx := middleware.ContextWithAuth(context.Background(), middleware.AuthInfo{
+		UserID: testLearnerActor,
+		Token:  "jwt",
+	})
+	_, err := client.SaveLearnerProfile(ctx, AvailabilityInput{
+		WeeklyMinutes: 60,
+		Timezone:      "UTC",
+	}, "request-id", 1)
 	var upstreamErr *Error
 	if !errors.As(err, &upstreamErr) || upstreamErr.Code != codeServiceUnavailable {
 		t.Fatalf("error = %v, want SERVICE_UNAVAILABLE", err)
@@ -202,15 +218,29 @@ func TestLearnerClientForwardsActorAndConcurrencyMetadata(t *testing.T) {
 	defer upstream.Close()
 
 	client := New(upstream.URL, "service-secret", time.Second, slog.New(slog.NewTextHandler(io.Discard, nil)))
-	ctx := middleware.ContextWithAuth(context.Background(), middleware.AuthInfo{UserID: testLearnerActor, Token: "jwt"})
+	ctx := middleware.ContextWithAuth(context.Background(), middleware.AuthInfo{
+		UserID: testLearnerActor,
+		Token:  "jwt",
+	})
 	if templates, err := client.GoalTemplates(ctx); err != nil || len(templates) != 1 || !templates[0].SuggestsDeadline {
 		t.Fatalf("templates = %+v, err = %v", templates, err)
 	}
-	profile, err := client.SaveLearnerProfile(ctx, AvailabilityInput{WeeklyMinutes: 180, Timezone: "Europe/Madrid"}, "profile-write", 4)
+	profile, err := client.SaveLearnerProfile(ctx, AvailabilityInput{
+		WeeklyMinutes: 180,
+		Timezone:      "Europe/Madrid",
+	}, "profile-write", 4)
 	if err != nil || profile.Availability == nil || profile.Availability.Version != 5 {
 		t.Fatalf("profile = %+v, err = %v", profile, err)
 	}
-	input := LearnerGoalInput{Title: "Exam", TargetTopics: []string{"topic-id"}, WeeklyMinutes: 120, Active: true, Languages: []string{}, Formats: []string{}, SelfAssessments: []SelfAssessment{}}
+	input := LearnerGoalInput{
+		Title:           "Exam",
+		TargetTopics:    []string{"topic-id"},
+		WeeklyMinutes:   120,
+		Active:          true,
+		Languages:       []string{},
+		Formats:         []string{},
+		SelfAssessments: []SelfAssessment{},
+	}
 	goal, err := client.CreateLearnerGoal(ctx, input, "goal-write")
 	if err != nil || goal.Version != 1 {
 		t.Fatalf("created goal = %+v, err = %v", goal, err)
@@ -239,9 +269,15 @@ func TestDiagnosticStartIsRepeatableForTheSameActor(t *testing.T) {
 	defer upstream.Close()
 
 	client := New(upstream.URL, "service-secret", time.Second, slog.New(slog.NewTextHandler(io.Discard, nil)))
-	ctx := middleware.ContextWithAuth(context.Background(), middleware.AuthInfo{UserID: testLearnerActor, Token: "jwt"})
+	ctx := middleware.ContextWithAuth(context.Background(), middleware.AuthInfo{
+		UserID: testLearnerActor,
+		Token:  "jwt",
+	})
 	for range 2 {
-		session, err := client.StartDiagnostic(ctx, "goal-id", DiagnosticStartInput{GoalVersion: 2, BudgetMinutes: 10})
+		session, err := client.StartDiagnostic(ctx, "goal-id", DiagnosticStartInput{
+			GoalVersion:   2,
+			BudgetMinutes: 10,
+		})
 		if err != nil || session.ID != "session-id" || session.StopRule.PolicyVersion != "diagnostic-v1" {
 			t.Fatalf("session = %+v, err = %v", session, err)
 		}
@@ -291,18 +327,29 @@ func TestStudyPlanClientUsesVersionedRoutesAndIdempotency(t *testing.T) {
 	defer upstream.Close()
 
 	client := New(upstream.URL, "service-secret", time.Second, slog.New(slog.NewTextHandler(io.Discard, nil)))
-	ctx := middleware.ContextWithAuth(context.Background(), middleware.AuthInfo{UserID: testLearnerActor, Token: "jwt"})
+	ctx := middleware.ContextWithAuth(context.Background(), middleware.AuthInfo{
+		UserID: testLearnerActor,
+		Token:  "jwt",
+	})
 	if _, err := client.CurrentStudyPlan(ctx, "goal-id"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := client.GenerateStudyPlan(ctx, "goal-id", StudyPlanGenerationInput{GoalVersion: 2, AvailabilityVersion: 3, PlanVersion: 4}, "generation-id"); err != nil {
+	if _, err := client.GenerateStudyPlan(ctx, "goal-id", StudyPlanGenerationInput{
+		GoalVersion:         2,
+		AvailabilityVersion: 3,
+		PlanVersion:         4,
+	}, "generation-id"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := client.ExplainStudyPlan(ctx, "goal-id", 4); err != nil {
 		t.Fatal(err)
 	}
 	ordinal := 2
-	if _, err := client.SubmitStudyPlanFeedback(ctx, "goal-id", StudyPlanFeedbackInput{PlanVersion: 4, Action: "skip", Ordinal: &ordinal}, "feedback-id"); err != nil {
+	if _, err := client.SubmitStudyPlanFeedback(ctx, "goal-id", StudyPlanFeedbackInput{
+		PlanVersion: 4,
+		Action:      "skip",
+		Ordinal:     &ordinal,
+	}, "feedback-id"); err != nil {
 		t.Fatal(err)
 	}
 	for _, call := range []func(context.Context, string, int64, int) (StudyPlan, error){client.StartStudyPlanStep, client.CompleteStudyPlanStepActivity, client.RecordStudyPlanStepAssessment} {

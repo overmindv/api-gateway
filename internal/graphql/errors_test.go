@@ -20,14 +20,22 @@ func TestErrorCodeAndMessage(t *testing.T) {
 		{
 			name: "auth",
 			err:  apperror.ErrUnauthenticated,
-			code: "UNAUTHENTICATED"},
+			code: "UNAUTHENTICATED",
+		},
 		{
 			name: "upstream",
-			err:  &users.Error{Code: "NOT_FOUND", Message: "missing"},
-			code: "NOT_FOUND"},
+			err: &users.Error{
+				Code:    "NOT_FOUND",
+				Message: "missing",
+			},
+			code: "NOT_FOUND",
+		},
 		{
 			name: "tasks",
-			err:  &tasks.Error{Code: "IDEMPOTENCY_KEY_CONFLICT", Message: "conflict"},
+			err: &tasks.Error{
+				Code:    "IDEMPOTENCY_KEY_CONFLICT",
+				Message: "conflict",
+			},
 			code: "IDEMPOTENCY_KEY_CONFLICT",
 		},
 		{

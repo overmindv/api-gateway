@@ -42,7 +42,13 @@ func TestJWKSRolloverAndCache(t *testing.T) {
 	now := time.Now()
 	a.now = func() time.Time { return now }
 	sign := func(id, audience string, key ed25519.PrivateKey) string {
-		token := jwt.NewWithClaims(jwt.SigningMethodEdDSA, jwt.RegisteredClaims{Subject: "user", Issuer: "users", Audience: jwt.ClaimStrings{audience}, IssuedAt: jwt.NewNumericDate(now), ExpiresAt: jwt.NewNumericDate(now.Add(10 * time.Minute))})
+		token := jwt.NewWithClaims(jwt.SigningMethodEdDSA, jwt.RegisteredClaims{
+			Subject:   "user",
+			Issuer:    "users",
+			Audience:  jwt.ClaimStrings{audience},
+			IssuedAt:  jwt.NewNumericDate(now),
+			ExpiresAt: jwt.NewNumericDate(now.Add(10 * time.Minute)),
+		})
 		token.Header["kid"] = id
 		encoded, signErr := token.SignedString(key)
 		if signErr != nil {
@@ -116,7 +122,11 @@ func TestJWKSLegacyDeadlineAndRedirect(t *testing.T) {
 	if _, err = a.jwks.key(t.Context(), "one"); err == nil || calls.Load() != 1 {
 		t.Fatal("redirect followed", calls.Load(), err)
 	}
-	token, err := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.RegisteredClaims{Subject: "user", Issuer: "users", ExpiresAt: jwt.NewNumericDate(now.Add(time.Hour))}).SignedString([]byte("legacy"))
+	token, err := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.RegisteredClaims{
+		Subject:   "user",
+		Issuer:    "users",
+		ExpiresAt: jwt.NewNumericDate(now.Add(time.Hour)),
+	}).SignedString([]byte("legacy"))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -9,7 +9,12 @@ func TestJWKSConfiguration(t *testing.T) {
 	for _, key := range []string{"JWT_JWKS_URL", "JWT_AUDIENCE", "JWT_LEGACY_HS256_UNTIL", "JWT_SECRET", "USERS_LOGIN_CONTEXT_SECRET"} {
 		t.Setenv(key, "")
 	}
-	c := Config{JWT: JWT{Secret: "legacy", Issuer: "users"}}
+	c := Config{
+		JWT: JWT{
+			Secret: "legacy",
+			Issuer: "users",
+		},
+	}
 	if err := configureJWKS(&c); err != nil || c.Users.LoginContextSecret != "legacy" {
 		t.Fatal(err)
 	}

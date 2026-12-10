@@ -45,7 +45,10 @@ func TestProgressClientScopeAndActor(t *testing.T) {
 	}))
 	defer server.Close()
 	client := New(server.URL, time.Second, slog.New(slog.NewTextHandler(io.Discard, nil)))
-	actor := Actor{UserID: actorID, Roles: []string{"user"}}
+	actor := Actor{
+		UserID: actorID,
+		Roles:  []string{"user"},
+	}
 	private, err := client.UserProgress(context.Background(), "00000000-0000-4000-8000-000000000004", actor)
 	if err != nil || private != nil {
 		t.Fatalf("private progress=%+v err=%v", private, err)

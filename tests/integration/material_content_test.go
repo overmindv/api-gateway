@@ -44,7 +44,9 @@ type materialContractResponse struct {
 		SaveMaterialDraft   *contractRevision
 	}
 	Errors []struct {
-		Extensions struct{ Code string }
+		Extensions struct {
+			Code string
+		}
 	}
 }
 
@@ -73,7 +75,13 @@ func TestMaterialContentContract(t *testing.T) {
 		req.Header.Set("X-User-ID", owner)
 		req.Header.Set("X-User-Roles", "admin")
 		if cookie != "" {
-			req.AddCookie(&http.Cookie{Name: middleware.SessionCookieName, Value: cookie, HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode})
+			req.AddCookie(&http.Cookie{
+				Name:     middleware.SessionCookieName,
+				Value:    cookie,
+				HttpOnly: true,
+				Secure:   true,
+				SameSite: http.SameSiteLaxMode,
+			})
 		}
 		res := httptest.NewRecorder()
 		handler.ServeHTTP(res, req)
@@ -101,7 +109,11 @@ func TestMaterialContentContract(t *testing.T) {
 	const read = `query($id:ID!) { material(id:$id) { id authorId status title revision { id number source } } }`
 	const published = `query($id:ID!) { publishedMaterial(id:$id) { id revision { source } } }`
 	find := map[string]any{"id": draft.ID}
-	for _, tc := range []struct{ session, document, code string }{
+	for _, tc := range []struct {
+		session  string
+		document string
+		code     string
+	}{
 		{"", read, "UNAUTHENTICATED"},
 		{readerCookie, read, "NOT_FOUND"},
 		{ownerCookie, published, "NOT_FOUND"},
@@ -151,7 +163,12 @@ func TestMaterialContentContract(t *testing.T) {
 
 func materialContractHandler(t *testing.T, address, token string) (http.Handler, func(string) string) {
 	t.Helper()
-	client, err := contentclient.New(config.Content{Address: address, ServiceToken: token, Timeout: 3 * time.Second, Insecure: true})
+	client, err := contentclient.New(config.Content{
+		Address:      address,
+		ServiceToken: token,
+		Timeout:      3 * time.Second,
+		Insecure:     true,
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -161,14 +178,20 @@ func materialContractHandler(t *testing.T, address, token string) (http.Handler,
 	auth := middleware.NewJWTAuthenticator(key, issuer)
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	handler := graphqldelivery.HandlerWithRecommendationsAndMetrics(nil, nil, nil, nil, nil, nil, nil, log, nil,
-		graphqldelivery.HandlerOptions{Content: client})
+		graphqldelivery.HandlerOptions{
+			Content: client,
+		})
 	wrapped := middleware.RequestIDMiddleware(middleware.BrowserSecurity(
-		middleware.BrowserSecurityConfig{AllowedOrigins: []string{materialContractOrigin}}, middleware.JWT(auth, handler)))
+		middleware.BrowserSecurityConfig{
+			AllowedOrigins: []string{materialContractOrigin},
+		}, middleware.JWT(auth, handler)))
 
 	return wrapped, func(actor string) string {
 		t.Helper()
 		cookie, err := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.RegisteredClaims{
-			Issuer: issuer, Subject: actor, ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Minute)),
+			Issuer:    issuer,
+			Subject:   actor,
+			ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Minute)),
 		}).SignedString([]byte(key))
 		if err != nil {
 			t.Fatal(err)

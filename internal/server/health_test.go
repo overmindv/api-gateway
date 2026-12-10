@@ -34,10 +34,27 @@ func TestGatewayHealthUsesOnlyCoreDependencies(t *testing.T) {
 		ready bool
 		want  int
 	}{
-		{name: "liveness independent of users", path: "/healthz", want: http.StatusOK},
-		{name: "readiness requires users", path: "/ready", want: http.StatusServiceUnavailable},
-		{name: "readiness ignores optional services", path: "/ready", ready: true, want: http.StatusOK},
-		{name: "legacy health is readiness", path: "/health", want: http.StatusServiceUnavailable},
+		{
+			name: "liveness independent of users",
+			path: "/healthz",
+			want: http.StatusOK,
+		},
+		{
+			name: "readiness requires users",
+			path: "/ready",
+			want: http.StatusServiceUnavailable,
+		},
+		{
+			name:  "readiness ignores optional services",
+			path:  "/ready",
+			ready: true,
+			want:  http.StatusOK,
+		},
+		{
+			name: "legacy health is readiness",
+			path: "/health",
+			want: http.StatusServiceUnavailable,
+		},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
@@ -49,7 +66,9 @@ func TestGatewayHealthUsesOnlyCoreDependencies(t *testing.T) {
 
 				return nil
 			})
-			tasksHealth := testTaskHealth{testHealth: func(context.Context) error { return nil }}
+			tasksHealth := testTaskHealth{
+				testHealth: func(context.Context) error { return nil },
+			}
 			srv := NewWithServices(config.HTTP{}, nil, nil, tasksHealth, nil, nil, nil, nil,
 				usersHealth, middleware.NewJWTAuthenticator("fixture", "", nil), false,
 				log, log, graphql.HandlerOptions{})

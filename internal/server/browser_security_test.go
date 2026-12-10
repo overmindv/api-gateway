@@ -17,7 +17,10 @@ func TestPublicAndLocalDebugRoutes(t *testing.T) {
 	t.Parallel()
 
 	for _, production := range []bool{false, true} {
-		cfg := config.HTTP{Production: production, CORSOrigins: []string{"https://learn.example"}}
+		cfg := config.HTTP{
+			Production:  production,
+			CORSOrigins: []string{"https://learn.example"},
+		}
 		log := slog.New(slog.NewTextHandler(io.Discard, nil))
 		srv := New(cfg, nil, nil, nil, nil, nil, middleware.NewJWTAuthenticator("test", "users"), true, log, log)
 		req := httptest.NewRequest("GET", "/playground", nil)
@@ -48,12 +51,20 @@ func TestPublicAndLocalDebugRoutes(t *testing.T) {
 //nolint:paralleltest // t.Setenv изменяет process-wide environment
 func TestServerRejectsCookieCSRFBeforeMutation(t *testing.T) {
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	srv := New(config.HTTP{CORSOrigins: []string{"https://learn.example"}}, nil, nil, nil, nil, nil, middleware.NewJWTAuthenticator("test", "users"), true, log, log)
+	srv := New(config.HTTP{
+		CORSOrigins: []string{"https://learn.example"},
+	}, nil, nil, nil, nil, nil, middleware.NewJWTAuthenticator("test", "users"), true, log, log)
 	for _, origin := range []string{"https://attacker.example", ""} {
 		req := httptest.NewRequest("POST", "/graphql", strings.NewReader(`{"query":"mutation { logout }"}`))
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("Origin", origin)
-		req.AddCookie(&http.Cookie{Name: middleware.SessionCookieName, Value: "token", HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode})
+		req.AddCookie(&http.Cookie{
+			Name:     middleware.SessionCookieName,
+			Value:    "token",
+			HttpOnly: true,
+			Secure:   true,
+			SameSite: http.SameSiteLaxMode,
+		})
 		result := httptest.NewRecorder()
 		srv.http.Handler.ServeHTTP(result, req)
 		if result.Code != 403 || len(result.Result().Cookies()) != 0 {

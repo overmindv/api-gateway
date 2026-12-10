@@ -18,19 +18,30 @@ func TestPracticePlanForwardsAndReturnsTopicLearningMetadata(t *testing.T) {
 		metadata *entities.TopicLearningMetadata
 		want     string
 	}{
-		{name: "absent", want: `"learningMetadata":null`},
-		{name: "cleared", metadata: &entities.TopicLearningMetadata{}, want: `"outcomes":[]`},
 		{
-			name: "approved pilot", want: `"estimatedMinutes":90`,
+			name: "absent",
+			want: `"learningMetadata":null`,
+		},
+		{
+			name:     "cleared",
+			metadata: &entities.TopicLearningMetadata{},
+			want:     `"outcomes":[]`,
+		},
+		{
+			name: "approved pilot",
+			want: `"estimatedMinutes":90`,
 			metadata: &entities.TopicLearningMetadata{
-				EstimatedMinutes: new(90), Outcomes: []string{"Compare algorithms", "Estimate space complexity"},
+				EstimatedMinutes: new(90),
+				Outcomes:         []string{"Compare algorithms", "Estimate space complexity"},
 			},
 		},
 	} {
 		t.Run(example.name, func(t *testing.T) {
 			t.Parallel()
 
-			fixture := &practiceFixture{learningMetadata: example.metadata}
+			fixture := &practiceFixture{
+				learningMetadata: example.metadata,
+			}
 			r := fixture.resolver(t)
 			handler := HandlerWithRecommendationsAndMetrics(nil, r.Catalog, r.Tasks, nil, nil, nil,
 				r.Recommendations, slog.New(slog.NewTextHandler(io.Discard, nil)), nil)
@@ -66,9 +77,12 @@ func TestPracticePlanForwardsAndReturnsTopicLearningMetadata(t *testing.T) {
 func TestPracticePlanDoesNotForwardInactiveTopicLearningMetadata(t *testing.T) {
 	t.Parallel()
 
-	fixture := &practiceFixture{inactive: true, learningMetadata: &entities.TopicLearningMetadata{
-		Outcomes: []string{"Private unpublished outcome"},
-	}}
+	fixture := &practiceFixture{
+		inactive: true,
+		learningMetadata: &entities.TopicLearningMetadata{
+			Outcomes: []string{"Private unpublished outcome"},
+		},
+	}
 	r := fixture.resolver(t)
 	if _, err := r.PracticePlan(practiceContext(), []string{practiceTopic}, 30, nil, nil); err == nil {
 		t.Fatal("inactive topic reached the planner")

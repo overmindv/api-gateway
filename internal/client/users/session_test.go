@@ -30,7 +30,10 @@ func TestSessionContractAndRedirect(t *testing.T) {
 		_, _ = io.WriteString(w, `{"user_id":"u","session_id":"s","roles":["user"],"expires_at":"2030-01-01T00:00:00Z"}`)
 	}))
 	defer srv.Close()
-	c := New(config.Users{GraphQLURL: srv.URL + "/query", Timeout: time.Second}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	c := New(config.Users{
+		GraphQLURL: srv.URL + "/query",
+		Timeout:    time.Second,
+	}, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	got, err := c.CheckSession(context.Background(), "token")
 	if err != nil || got.UserID != "u" || path != "/internal/session/check" || authorization != "Bearer token" {
 		t.Fatalf("contract: %+v %v", got, err)

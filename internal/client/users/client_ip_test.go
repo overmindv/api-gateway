@@ -41,9 +41,16 @@ func TestLoginSignsPeerIPAndIgnoresSpoofedHeaders(t *testing.T) {
 		_, _ = w.Write([]byte(`{"data":{"login":{"token":"test","user":{"id":"user"}}}}`))
 	}))
 	defer server.Close()
-	client := New(config.Users{GraphQLURL: server.URL, Timeout: time.Second, LoginContextSecret: "shared-secret"}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	client := New(config.Users{
+		GraphQLURL:         server.URL,
+		Timeout:            time.Second,
+		LoginContextSecret: "shared-secret",
+	}, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	handler := middleware.ClientIPMiddleware(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
-		if _, err := client.Login(r.Context(), LoginInput{Email: "user@example.com", Password: "test"}); err != nil {
+		if _, err := client.Login(r.Context(), LoginInput{
+			Email:    "user@example.com",
+			Password: "test",
+		}); err != nil {
 			t.Error(err)
 		}
 	}))

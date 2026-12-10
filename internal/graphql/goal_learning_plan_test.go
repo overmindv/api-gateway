@@ -41,7 +41,9 @@ func TestGoalPlanRequiresAuthAndBoundedGoal(t *testing.T) {
 func TestGoalPlanKeepsMaterialsOnPracticeFailure(t *testing.T) {
 	t.Parallel()
 
-	f := &practiceFixture{failPath: "/v1/tasks"}
+	f := &practiceFixture{
+		failPath: "/v1/tasks",
+	}
 	r := f.resolver(t)
 	plan, err := r.LearningPlan(practiceContext(), testGoal, 60, 3)
 	if err != nil || len(plan.Materials) != 1 || plan.Practice != nil || len(plan.Warnings) != 1 || plan.Warnings[0] != "PRACTICE_UNAVAILABLE" {

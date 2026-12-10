@@ -17,24 +17,37 @@ type ratingPreferenceUsers struct {
 
 func (stub *ratingPreferenceUsers) GetUser(_ context.Context, id string) (*users.User, error) {
 	if id != stub.owner {
-		return nil, &users.Error{Code: "PERMISSION_DENIED"}
+		return nil, &users.Error{
+			Code: "PERMISSION_DENIED",
+		}
 	}
 
-	return &users.User{ID: id, LeaderboardVisible: stub.visible}, nil
+	return &users.User{
+		ID:                 id,
+		LeaderboardVisible: stub.visible,
+	}, nil
 }
 
 func (stub *ratingPreferenceUsers) UpdateUser(_ context.Context, id string, input users.UpdateUserInput) (*users.User, error) {
 	if id != stub.owner || input.LeaderboardVisible == nil {
-		return nil, &users.Error{Code: "PERMISSION_DENIED"}
+		return nil, &users.Error{
+			Code: "PERMISSION_DENIED",
+		}
 	}
 	stub.visible = *input.LeaderboardVisible
 
-	return &users.User{ID: id, LeaderboardVisible: stub.visible}, nil
+	return &users.User{
+		ID:                 id,
+		LeaderboardVisible: stub.visible,
+	}, nil
 }
 
 func TestRatingVisibilityBelongsToTheCurrentUser(t *testing.T) {
 	t.Parallel()
-	actor := &ratingPreferenceUsers{owner: "owner", visible: true}
+	actor := &ratingPreferenceUsers{
+		owner:   "owner",
+		visible: true,
+	}
 	handler := HandlerWithRecommendationsAndMetrics(actor, nil, nil, nil, nil, nil, nil, slog.Default(), nil)
 
 	read := `{"query":"{ myRatingVisibility }"}`

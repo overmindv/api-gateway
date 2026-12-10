@@ -108,15 +108,24 @@ func TestClientMapsTaskWrites(t *testing.T) {
 
 		return jsonResponse(t, http.StatusOK, sampleTask())
 	})
-	actor := Actor{UserID: "admin-id", Roles: []string{"admin"}}
+	actor := Actor{
+		UserID: "admin-id",
+		Roles:  []string{"admin"},
+	}
 	input := TaskInput{
 		Title:      "Sets",
 		Statement:  "Select all",
 		TaskType:   "multiple_choice",
 		Difficulty: "medium",
 		Options: []TaskOptionInput{
-			{Text: "A", IsCorrect: true},
-			{Text: "B", IsCorrect: false},
+			{
+				Text:      "A",
+				IsCorrect: true,
+			},
+			{
+				Text:      "B",
+				IsCorrect: false,
+			},
 		},
 	}
 	if _, err := client.Create(context.Background(), input, actor); err != nil {
@@ -159,14 +168,20 @@ func TestClientMapsSubmissionAndHistory(t *testing.T) {
 				t.Fatalf("unexpected history query: %v", request.URL.Query())
 			}
 
-			return jsonResponse(t, http.StatusOK, SubmissionList{Items: []Submission{sampleSubmission()}, Limit: 10})
+			return jsonResponse(t, http.StatusOK, SubmissionList{
+				Items: []Submission{sampleSubmission()},
+				Limit: 10,
+			})
 		default:
 			t.Fatalf("unexpected path: %s", request.URL.Path)
 
 			return nil
 		}
 	})
-	actor := Actor{UserID: testUserID, Roles: []string{"student"}}
+	actor := Actor{
+		UserID: testUserID,
+		Roles:  []string{"student"},
+	}
 	result, err := client.Submit(context.Background(), testTaskID, SubmissionInput{
 		TaskVersionID:     "version-id",
 		IdempotencyKey:    testKeyID,
@@ -245,7 +260,10 @@ func TestClientMapsCodeSubmission(t *testing.T) {
 		}
 	})
 
-	actor := Actor{UserID: testUserID, Roles: []string{"student"}}
+	actor := Actor{
+		UserID: testUserID,
+		Roles:  []string{"student"},
+	}
 	created, err := client.SubmitCode(context.Background(), testTaskID, CodeSubmissionInput{
 		TaskVersionID:  "version-id",
 		IdempotencyKey: testKeyID,
@@ -308,7 +326,10 @@ func TestCodeSubmissionBodyFromConsole(t *testing.T) {
 		IdempotencyKey: testKeyID,
 		Language:       pythonLanguage,
 		SourceCode:     &sourceCode,
-	}, Actor{UserID: testUserID, Roles: []string{"student"}})
+	}, Actor{
+		UserID: testUserID,
+		Roles:  []string{"student"},
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -357,7 +378,9 @@ func TestClientMapsUpstreamError(t *testing.T) {
 			Message: "conflict",
 		})
 	})
-	_, err := client.Submit(context.Background(), testTaskID, SubmissionInput{}, Actor{UserID: testUserID})
+	_, err := client.Submit(context.Background(), testTaskID, SubmissionInput{}, Actor{
+		UserID: testUserID,
+	})
 	upstream, ok := err.(*Error)
 	if !ok || upstream.Code != "IDEMPOTENCY_KEY_CONFLICT" || upstream.StatusCode != http.StatusConflict {
 		t.Fatalf("unexpected error: %#v", err)
@@ -379,7 +402,10 @@ func TestClientHandlesSoftDelete(t *testing.T) {
 			Body:       io.NopCloser(bytes.NewReader(nil)),
 		}
 	})
-	if err := client.Delete(context.Background(), testTaskID, Actor{UserID: "admin-id", Roles: []string{"admin"}}); err != nil {
+	if err := client.Delete(context.Background(), testTaskID, Actor{
+		UserID: "admin-id",
+		Roles:  []string{"admin"},
+	}); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -413,8 +439,14 @@ func TestClientUsesAllReadAndUpdateRoutes(t *testing.T) {
 			return nil
 		}
 	})
-	actor := Actor{UserID: "admin-id", Roles: []string{"admin"}}
-	if _, err := client.ListPublished(context.Background(), TaskFilter{Status: "draft", Limit: 20}); err != nil {
+	actor := Actor{
+		UserID: "admin-id",
+		Roles:  []string{"admin"},
+	}
+	if _, err := client.ListPublished(context.Background(), TaskFilter{
+		Status: "draft",
+		Limit:  20,
+	}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := client.GetPublished(context.Background(), testTaskID); err != nil {

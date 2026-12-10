@@ -45,9 +45,18 @@ func (materialRPCFixture) ListContentCatalog(_ context.Context, req *pb.ListCont
 		return nil, status.Error(codes.Internal, "unexpected list input")
 	}
 
-	return &pb.ListContentCatalogResponse{NextCursor: "next-page", Entries: []*pb.ContentCatalogEntry{
-		{Id: materialFixtureID, Title: "Go", Slug: "go", Status: statusPublished, RevisionId: materialPublishedID},
-	}}, nil
+	return &pb.ListContentCatalogResponse{
+		NextCursor: "next-page",
+		Entries: []*pb.ContentCatalogEntry{
+			{
+				Id:         materialFixtureID,
+				Title:      "Go",
+				Slug:       "go",
+				Status:     statusPublished,
+				RevisionId: materialPublishedID,
+			},
+		},
+	}, nil
 }
 
 func (materialRPCFixture) GetContentItem(ctx context.Context, req *pb.GetContentItemRequest) (*pb.GetContentItemResponse, error) {
@@ -64,7 +73,9 @@ func (materialRPCFixture) GetContentItem(ctx context.Context, req *pb.GetContent
 		published = materialRevisionFixture(materialDraftID, "Private draft")
 	}
 
-	return &pb.GetContentItemResponse{Item: materialFixture(statusPublished, published)}, nil
+	return &pb.GetContentItemResponse{
+		Item: materialFixture(statusPublished, published),
+	}, nil
 }
 
 func (materialRPCFixture) GetPublishedContentItem(_ context.Context, req *pb.GetPublishedContentItemRequest) (*pb.GetPublishedContentItemResponse, error) {
@@ -76,7 +87,9 @@ func (materialRPCFixture) GetPublishedContentItem(_ context.Context, req *pb.Get
 		revision = materialRevisionFixture(materialDraftID, "Private draft")
 	}
 
-	return &pb.GetPublishedContentItemResponse{Item: materialFixture(statusPublished, revision)}, nil
+	return &pb.GetPublishedContentItemResponse{
+		Item: materialFixture(statusPublished, revision),
+	}, nil
 }
 
 func (materialRPCFixture) ListContentRevisionHistory(ctx context.Context, req *pb.ListContentRevisionHistoryRequest) (*pb.ListContentRevisionHistoryResponse, error) {
@@ -87,9 +100,16 @@ func (materialRPCFixture) ListContentRevisionHistory(ctx context.Context, req *p
 		return nil, status.Error(codes.InvalidArgument, "wrong history pagination")
 	}
 
-	return &pb.ListContentRevisionHistoryResponse{NextBeforeRevision: 1, Items: []*pb.ContentRevisionSummary{
-		{Id: materialPublishedID, Revision: 2, Format: "markdown"},
-	}}, nil
+	return &pb.ListContentRevisionHistoryResponse{
+		NextBeforeRevision: 1,
+		Items: []*pb.ContentRevisionSummary{
+			{
+				Id:       materialPublishedID,
+				Revision: 2,
+				Format:   "markdown",
+			},
+		},
+	}, nil
 }
 
 func (materialRPCFixture) CreateContentItem(ctx context.Context, req *pb.CreateContentItemRequest) (*pb.CreateContentItemResponse, error) {
@@ -99,10 +119,16 @@ func (materialRPCFixture) CreateContentItem(ctx context.Context, req *pb.CreateC
 	}
 	item := materialFixture("draft", materialRevisionFixture(materialDraftID, req.GetSource()))
 	for _, asset := range req.GetAssets() {
-		item.Assets = append(item.Assets, &pb.ContentAsset{AssetId: asset.GetAssetId(), Kind: asset.GetKind(), Title: asset.GetTitle()})
+		item.Assets = append(item.Assets, &pb.ContentAsset{
+			AssetId: asset.GetAssetId(),
+			Kind:    asset.GetKind(),
+			Title:   asset.GetTitle(),
+		})
 	}
 
-	return &pb.CreateContentItemResponse{Item: item}, nil
+	return &pb.CreateContentItemResponse{
+		Item: item,
+	}, nil
 }
 
 func (materialRPCFixture) CreateContentRevision(ctx context.Context, req *pb.CreateContentRevisionRequest) (*pb.CreateContentRevisionResponse, error) {
@@ -116,7 +142,9 @@ func (materialRPCFixture) CreateContentRevision(ctx context.Context, req *pb.Cre
 		return nil, status.Error(codes.InvalidArgument, "unexpected author field")
 	}
 
-	return &pb.CreateContentRevisionResponse{Revision: materialRevisionFixture(materialDraftID, req.Source)}, nil
+	return &pb.CreateContentRevisionResponse{
+		Revision: materialRevisionFixture(materialDraftID, req.Source),
+	}, nil
 }
 
 func (f materialRPCFixture) SaveContentDraft(ctx context.Context, req *pb.SaveContentDraftRequest) (*pb.SaveContentDraftResponse, error) {
@@ -136,7 +164,9 @@ func (f materialRPCFixture) SaveContentDraft(ctx context.Context, req *pb.SaveCo
 		return nil, err
 	}
 
-	return &pb.SaveContentDraftResponse{Revision: result.GetRevision()}, nil
+	return &pb.SaveContentDraftResponse{
+		Revision: result.GetRevision(),
+	}, nil
 }
 
 func materialRPCActor(ctx context.Context) string {
@@ -144,12 +174,23 @@ func materialRPCActor(ctx context.Context) string {
 }
 
 func materialRevisionFixture(id, source string) *pb.ContentRevision {
-	return &pb.ContentRevision{Id: id, Revision: 2, Format: "markdown", Source: source, CreatedBy: materialOwner}
+	return &pb.ContentRevision{
+		Id:        id,
+		Revision:  2,
+		Format:    "markdown",
+		Source:    source,
+		CreatedBy: materialOwner,
+	}
 }
 
 func materialFixture(state string, revision *pb.ContentRevision) *pb.ContentItem {
 	item := &pb.ContentItem{
-		Id: materialFixtureID, Title: "Go", Slug: "go", Status: state, Type: "note", CreatedBy: materialOwner,
+		Id:              materialFixtureID,
+		Title:           "Go",
+		Slug:            "go",
+		Status:          state,
+		Type:            "note",
+		CreatedBy:       materialOwner,
 		CurrentRevision: revision,
 	}
 	if state == statusPublished {
@@ -176,7 +217,10 @@ func startMaterialRPCWithModeration(t testing.TB, interceptor grpc.UnaryServerIn
 	go func() { _ = server.Serve(listener) }()
 	t.Cleanup(server.Stop)
 	client, err := contentclient.New(config.Content{
-		Address: listener.Addr().String(), ServiceToken: materialFixtureToken, Timeout: timeout, Insecure: true,
+		Address:         listener.Addr().String(),
+		ServiceToken:    materialFixtureToken,
+		Timeout:         timeout,
+		Insecure:        true,
 		ModerationToken: token,
 	})
 	if err != nil {
@@ -214,7 +258,9 @@ func TestMaterialGraphQLThroughGRPC(t *testing.T) {
 	}, time.Second)
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	auth := middleware.NewJWTAuthenticator("fixture-gateway-jwt", "users")
-	gateway := HandlerWithRecommendationsAndMetrics(nil, nil, nil, nil, nil, nil, nil, log, nil, HandlerOptions{Content: client})
+	gateway := HandlerWithRecommendationsAndMetrics(nil, nil, nil, nil, nil, nil, nil, log, nil, HandlerOptions{
+		Content: client,
+	})
 	handler := middleware.RequestIDMiddleware(middleware.JWT(auth, gateway))
 
 	run := func(actor, query string, want ...string) {
@@ -230,7 +276,9 @@ func TestMaterialGraphQLThroughGRPC(t *testing.T) {
 		request.Header.Set("X-Request-ID", "material-fixture")
 		if actor != "" {
 			token, err := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.RegisteredClaims{
-				Issuer: "users", Subject: actor, ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Minute)),
+				Issuer:    "users",
+				Subject:   actor,
+				ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Minute)),
 			}).SignedString([]byte("fixture-gateway-jwt"))
 			if err != nil {
 				t.Fatal(err)
@@ -303,13 +351,22 @@ func TestMaterialGraphQLThroughGRPC(t *testing.T) {
 func BenchmarkMaterialGateway(b *testing.B) {
 	client := startMaterialRPC(b, nil, time.Second)
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	gateway := HandlerWithRecommendationsAndMetrics(nil, nil, nil, nil, nil, nil, nil, log, nil, HandlerOptions{Content: client})
-	ctx := middleware.ContextWithAuth(b.Context(), middleware.AuthInfo{UserID: materialOwner, Token: "fixture-gateway-jwt"})
-	req := &pb.ListContentCatalogRequest{PageSize: 20}
+	gateway := HandlerWithRecommendationsAndMetrics(nil, nil, nil, nil, nil, nil, nil, log, nil, HandlerOptions{
+		Content: client,
+	})
+	ctx := middleware.ContextWithAuth(b.Context(), middleware.AuthInfo{
+		UserID: materialOwner,
+		Token:  "fixture-gateway-jwt",
+	})
+	req := &pb.ListContentCatalogRequest{
+		PageSize: 20,
+	}
 	b.Run("grpc", func(b *testing.B) {
 		b.ReportAllocs()
 		for b.Loop() {
-			if _, err := client.List(ctx, contentclient.Actor{UserID: materialOwner}, req); err != nil {
+			if _, err := client.List(ctx, contentclient.Actor{
+				UserID: materialOwner,
+			}, req); err != nil {
 				b.Fatal(err)
 			}
 		}
@@ -327,7 +384,11 @@ func BenchmarkMaterialGateway(b *testing.B) {
 			}
 		}
 	})
-	for _, tc := range []struct{ name, document, want string }{
+	for _, tc := range []struct {
+		name     string
+		document string
+		want     string
+	}{
 		{"review", fmt.Sprintf(`{ materialReviewStatus(proposalId:%q,revisionId:%q) { current outcome decisions { legacy } } }`,
 			proposalFixtureID, proposalHeadID), `"current":true`},
 		{"submit-publication", fmt.Sprintf(`mutation { submitMaterialPublication(id:%q,expectedRevisionId:%q) { id initialPublication } }`,

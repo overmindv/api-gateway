@@ -25,9 +25,18 @@ func (materialRPCFixture) GetReviewRevisionStatus(ctx context.Context, req *pb.G
 	}
 
 	return &pb.GetReviewRevisionStatusResponse{
-		RevisionId: req.GetRevisionId(), Current: req.GetRevisionId() == proposalHeadID, Outcome: "pending",
-		Assignments: []*pb.ReviewAssignment{{ReviewerId: materialOwner, Slot: 1}},
-		Decisions:   []*pb.ReviewDecision{{ReviewerId: materialReader, Decision: "approve", Legacy: true}},
+		RevisionId: req.GetRevisionId(),
+		Current:    req.GetRevisionId() == proposalHeadID,
+		Outcome:    "pending",
+		Assignments: []*pb.ReviewAssignment{{
+			ReviewerId: materialOwner,
+			Slot:       1,
+		}},
+		Decisions: []*pb.ReviewDecision{{
+			ReviewerId: materialReader,
+			Decision:   "approve",
+			Legacy:     true,
+		}},
 	}, nil
 }
 
@@ -40,12 +49,22 @@ func (materialRPCFixture) SubmitReviewDecision(ctx context.Context, req *pb.Subm
 	}
 
 	return &pb.SubmitReviewDecisionResponse{
-		Decision: &pb.ReviewDecision{ReviewerId: materialOwner, Decision: req.GetDecision(), Reason: req.GetReason()},
+		Decision: &pb.ReviewDecision{
+			ReviewerId: materialOwner,
+			Decision:   req.GetDecision(),
+			Reason:     req.GetReason(),
+		},
 	}, nil
 }
 
 func fixtureReviewThread() *pb.ReviewThread {
-	return &pb.ReviewThread{Id: reviewThreadID, RevisionId: proposalHeadID, LineNumber: 7, AuthorId: materialOwner, Body: "Question"}
+	return &pb.ReviewThread{
+		Id:         reviewThreadID,
+		RevisionId: proposalHeadID,
+		LineNumber: 7,
+		AuthorId:   materialOwner,
+		Body:       "Question",
+	}
 }
 
 func (materialRPCFixture) CreateReviewThread(ctx context.Context, req *pb.CreateReviewThreadRequest) (*pb.CreateReviewThreadResponse, error) {
@@ -53,7 +72,9 @@ func (materialRPCFixture) CreateReviewThread(ctx context.Context, req *pb.Create
 		return nil, status.Error(codes.InvalidArgument, proposalDetail)
 	}
 
-	return &pb.CreateReviewThreadResponse{Thread: fixtureReviewThread()}, nil
+	return &pb.CreateReviewThreadResponse{
+		Thread: fixtureReviewThread(),
+	}, nil
 }
 
 func (materialRPCFixture) ListReviewThreads(ctx context.Context, req *pb.ListReviewThreadsRequest) (*pb.ListReviewThreadsResponse, error) {
@@ -64,7 +85,10 @@ func (materialRPCFixture) ListReviewThreads(ctx context.Context, req *pb.ListRev
 		return nil, status.Error(codes.InvalidArgument, proposalDetail)
 	}
 
-	return &pb.ListReviewThreadsResponse{Threads: []*pb.ReviewThread{fixtureReviewThread()}, NextAfterId: reviewThreadID}, nil
+	return &pb.ListReviewThreadsResponse{
+		Threads:     []*pb.ReviewThread{fixtureReviewThread()},
+		NextAfterId: reviewThreadID,
+	}, nil
 }
 
 func (materialRPCFixture) ReplyToReviewThread(ctx context.Context, req *pb.ReplyToReviewThreadRequest) (*pb.ReplyToReviewThreadResponse, error) {
@@ -72,7 +96,13 @@ func (materialRPCFixture) ReplyToReviewThread(ctx context.Context, req *pb.Reply
 		return nil, status.Error(codes.NotFound, proposalDetail)
 	}
 
-	return &pb.ReplyToReviewThreadResponse{Reply: &pb.ReviewReply{Id: reviewThreadID + 1, AuthorId: materialOwner, Body: req.GetBody()}}, nil
+	return &pb.ReplyToReviewThreadResponse{
+		Reply: &pb.ReviewReply{
+			Id:       reviewThreadID + 1,
+			AuthorId: materialOwner,
+			Body:     req.GetBody(),
+		},
+	}, nil
 }
 
 func (materialRPCFixture) ListReviewReplies(ctx context.Context, req *pb.ListReviewRepliesRequest) (*pb.ListReviewRepliesResponse, error) {
@@ -80,7 +110,13 @@ func (materialRPCFixture) ListReviewReplies(ctx context.Context, req *pb.ListRev
 		return nil, status.Error(codes.NotFound, proposalDetail)
 	}
 
-	return &pb.ListReviewRepliesResponse{Replies: []*pb.ReviewReply{{Id: reviewThreadID + 1, AuthorId: materialOwner, Body: "Reply"}}}, nil
+	return &pb.ListReviewRepliesResponse{
+		Replies: []*pb.ReviewReply{{
+			Id:       reviewThreadID + 1,
+			AuthorId: materialOwner,
+			Body:     "Reply",
+		}},
+	}, nil
 }
 
 func (materialRPCFixture) SetReviewThreadResolved(ctx context.Context, req *pb.SetReviewThreadResolvedRequest) (*pb.SetReviewThreadResolvedResponse, error) {
@@ -90,7 +126,9 @@ func (materialRPCFixture) SetReviewThreadResolved(ctx context.Context, req *pb.S
 	thread := fixtureReviewThread()
 	thread.Resolved = req.GetResolved()
 
-	return &pb.SetReviewThreadResolvedResponse{Thread: thread}, nil
+	return &pb.SetReviewThreadResolvedResponse{
+		Thread: thread,
+	}, nil
 }
 
 func (materialRPCFixture) RebaseChangeProposal(ctx context.Context, req *pb.RebaseChangeProposalRequest) (*pb.RebaseChangeProposalResponse, error) {
@@ -104,7 +142,9 @@ func (materialRPCFixture) RebaseChangeProposal(ctx context.Context, req *pb.Reba
 	p := proposalFixture(req.GetSource())
 	p.Head.Ordinal = 2
 
-	return &pb.RebaseChangeProposalResponse{Proposal: p}, nil
+	return &pb.RebaseChangeProposalResponse{
+		Proposal: p,
+	}, nil
 }
 
 func (materialRPCFixture) MergeChangeProposal(ctx context.Context, req *pb.MergeChangeProposalRequest) (*pb.MergeChangeProposalResponse, error) {
@@ -123,7 +163,10 @@ func (materialRPCFixture) MergeChangeProposal(ctx context.Context, req *pb.Merge
 		return nil, status.Error(codes.Aborted, "MERGE_CONFLICT")
 	}
 
-	return &pb.MergeChangeProposalResponse{ContentItemId: materialFixtureID, PublishedRevisionId: materialPublishedID}, nil
+	return &pb.MergeChangeProposalResponse{
+		ContentItemId:       materialFixtureID,
+		PublishedRevisionId: materialPublishedID,
+	}, nil
 }
 
 func checkReviewGraphQL(run func(string, string, ...string)) {
