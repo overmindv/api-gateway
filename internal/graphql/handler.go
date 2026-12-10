@@ -16,6 +16,7 @@ import (
 	"github.com/overmindv/api-gateway/internal/client/entities"
 	"github.com/overmindv/api-gateway/internal/client/feed"
 	"github.com/overmindv/api-gateway/internal/client/media"
+	"github.com/overmindv/api-gateway/internal/client/rating"
 	"github.com/overmindv/api-gateway/internal/client/recommendations"
 	"github.com/overmindv/api-gateway/internal/client/taskhunter"
 	"github.com/overmindv/api-gateway/internal/client/tasks"
@@ -30,6 +31,7 @@ type HandlerOptions struct {
 	Public         bool
 	RequestTimeout time.Duration
 	Content        contentclient.Service
+	Rating         rating.Service
 }
 
 const graphqlMultipartLimit = 512 << 10
@@ -71,6 +73,7 @@ func HandlerWithRecommendationsAndMetrics(users users.UserService, catalog entit
 	}
 	server := handler.New(costSchema{generated.NewExecutableSchema(generated.Config{Resolvers: &Resolver{
 		Content:         opts.Content,
+		Rating:          opts.Rating,
 		Users:           users,
 		Catalog:         catalog,
 		Tasks:           tasksSvc,

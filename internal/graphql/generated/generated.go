@@ -878,6 +878,12 @@ type ComplexityRoot struct {
 		VerifyAccountEmail               func(childComplexity int, token string) int
 	}
 
+	MyRating struct {
+		Contribution func(childComplexity int) int
+		Learning     func(childComplexity int) int
+		Total        func(childComplexity int) int
+	}
+
 	PracticeGoal struct {
 		Minutes      func(childComplexity int) int
 		Revision     func(childComplexity int) int
@@ -1063,6 +1069,7 @@ type ComplexityRoot struct {
 		ItSubmission                        func(childComplexity int, id string) int
 		ItTask                              func(childComplexity int, id string) int
 		ItTasks                             func(childComplexity int, filter *model.ITTaskFilter, pagination *model.PaginationInput) int
+		Leaderboard                         func(childComplexity int, mode model.RatingMode, limit int, cursor *string) int
 		LearnerDiagnostic                   func(childComplexity int, goalID string) int
 		LearnerGoal                         func(childComplexity int, id string) int
 		LearnerGoalTemplates                func(childComplexity int) int
@@ -1089,6 +1096,7 @@ type ComplexityRoot struct {
 		MyMediaFiles                        func(childComplexity int, filter *model.MediaFileFilter, pagination *model.PaginationInput) int
 		MyPracticeGoal                      func(childComplexity int) int
 		MyPracticeProgress                  func(childComplexity int) int
+		MyRating                            func(childComplexity int) int
 		PracticeLeaderboard                 func(childComplexity int, courseID *string) int
 		PracticePlan                        func(childComplexity int, topicIds []string, minutes int, sessionCount *int, goal *string) int
 		PracticeProgress                    func(childComplexity int, userID string) int
@@ -1100,6 +1108,7 @@ type ComplexityRoot struct {
 		PublishedMaterial                   func(childComplexity int, id string) int
 		PublishedMaterialAttachmentDownload func(childComplexity int, materialID string, revisionID string, fileID string) int
 		SavedLearningPlan                   func(childComplexity int, id string) int
+		ScoreHistory                        func(childComplexity int, limit int, cursor *string) int
 		Search                              func(childComplexity int, query string, limit int) int
 		SearchUsers                         func(childComplexity int, search string, pagination *model.PaginationInput) int
 		TaskCandidate                       func(childComplexity int, id string) int
@@ -1117,6 +1126,17 @@ type ComplexityRoot struct {
 		UserProfile                         func(childComplexity int, id string) int
 		Users                               func(childComplexity int, search *string, limit *int, offset *int) int
 		ValidateCatalogBinding              func(childComplexity int, input model.CatalogBindingInput) int
+	}
+
+	RatingLeaderboardEntry struct {
+		DisplayName func(childComplexity int) int
+		Points      func(childComplexity int) int
+		UserID      func(childComplexity int) int
+	}
+
+	RatingLeaderboardPage struct {
+		Entries    func(childComplexity int) int
+		NextCursor func(childComplexity int) int
 	}
 
 	SavedLearningMaterial struct {
@@ -1148,6 +1168,19 @@ type ComplexityRoot struct {
 		Minutes             func(childComplexity int) int
 		Title               func(childComplexity int) int
 		VersionID           func(childComplexity int) int
+	}
+
+	ScoreHistoryEntry struct {
+		ID         func(childComplexity int) int
+		OccurredAt func(childComplexity int) int
+		Points     func(childComplexity int) int
+		Reason     func(childComplexity int) int
+		Track      func(childComplexity int) int
+	}
+
+	ScoreHistoryPage struct {
+		Entries    func(childComplexity int) int
+		NextCursor func(childComplexity int) int
 	}
 
 	SearchResults struct {
@@ -1390,6 +1423,9 @@ type MutationResolver interface {
 	DeleteMediaFile(ctx context.Context, id string) (bool, error)
 }
 type QueryResolver interface {
+	Leaderboard(ctx context.Context, mode model.RatingMode, limit int, cursor *string) (*model.RatingLeaderboardPage, error)
+	MyRating(ctx context.Context) (*model.MyRating, error)
+	ScoreHistory(ctx context.Context, limit int, cursor *string) (*model.ScoreHistoryPage, error)
 	Materials(ctx context.Context, filter *model.MaterialCatalogFilter, limit int, cursor *string) (*model.MaterialCatalogPage, error)
 	Material(ctx context.Context, id string) (*model.Material, error)
 	PublishedMaterial(ctx context.Context, id string) (*model.Material, error)
@@ -5408,6 +5444,25 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.complexity.Mutation.VerifyAccountEmail(childComplexity, args["token"].(string)), true
 
+	case "MyRating.contribution":
+		if e.complexity.MyRating.Contribution == nil {
+			break
+		}
+
+		return e.complexity.MyRating.Contribution(childComplexity), true
+	case "MyRating.learning":
+		if e.complexity.MyRating.Learning == nil {
+			break
+		}
+
+		return e.complexity.MyRating.Learning(childComplexity), true
+	case "MyRating.total":
+		if e.complexity.MyRating.Total == nil {
+			break
+		}
+
+		return e.complexity.MyRating.Total(childComplexity), true
+
 	case "PracticeGoal.minutes":
 		if e.complexity.PracticeGoal.Minutes == nil {
 			break
@@ -6237,6 +6292,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Query.ItTasks(childComplexity, args["filter"].(*model.ITTaskFilter), args["pagination"].(*model.PaginationInput)), true
+	case "Query.leaderboard":
+		if e.complexity.Query.Leaderboard == nil {
+			break
+		}
+
+		args, err := ec.field_Query_leaderboard_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Query.Leaderboard(childComplexity, args["mode"].(model.RatingMode), args["limit"].(int), args["cursor"].(*string)), true
 	case "Query.learnerDiagnostic":
 		if e.complexity.Query.LearnerDiagnostic == nil {
 			break
@@ -6488,6 +6554,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Query.MyPracticeProgress(childComplexity), true
+	case "Query.myRating":
+		if e.complexity.Query.MyRating == nil {
+			break
+		}
+
+		return e.complexity.Query.MyRating(childComplexity), true
 	case "Query.practiceLeaderboard":
 		if e.complexity.Query.PracticeLeaderboard == nil {
 			break
@@ -6609,6 +6681,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Query.SavedLearningPlan(childComplexity, args["id"].(string)), true
+	case "Query.scoreHistory":
+		if e.complexity.Query.ScoreHistory == nil {
+			break
+		}
+
+		args, err := ec.field_Query_scoreHistory_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Query.ScoreHistory(childComplexity, args["limit"].(int), args["cursor"].(*string)), true
 	case "Query.search":
 		if e.complexity.Query.Search == nil {
 			break
@@ -6792,6 +6875,38 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.complexity.Query.ValidateCatalogBinding(childComplexity, args["input"].(model.CatalogBindingInput)), true
 
+	case "RatingLeaderboardEntry.displayName":
+		if e.complexity.RatingLeaderboardEntry.DisplayName == nil {
+			break
+		}
+
+		return e.complexity.RatingLeaderboardEntry.DisplayName(childComplexity), true
+	case "RatingLeaderboardEntry.points":
+		if e.complexity.RatingLeaderboardEntry.Points == nil {
+			break
+		}
+
+		return e.complexity.RatingLeaderboardEntry.Points(childComplexity), true
+	case "RatingLeaderboardEntry.userId":
+		if e.complexity.RatingLeaderboardEntry.UserID == nil {
+			break
+		}
+
+		return e.complexity.RatingLeaderboardEntry.UserID(childComplexity), true
+
+	case "RatingLeaderboardPage.entries":
+		if e.complexity.RatingLeaderboardPage.Entries == nil {
+			break
+		}
+
+		return e.complexity.RatingLeaderboardPage.Entries(childComplexity), true
+	case "RatingLeaderboardPage.nextCursor":
+		if e.complexity.RatingLeaderboardPage.NextCursor == nil {
+			break
+		}
+
+		return e.complexity.RatingLeaderboardPage.NextCursor(childComplexity), true
+
 	case "SavedLearningMaterial.action":
 		if e.complexity.SavedLearningMaterial.Action == nil {
 			break
@@ -6926,6 +7041,50 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.SavedLearningTask.VersionID(childComplexity), true
+
+	case "ScoreHistoryEntry.id":
+		if e.complexity.ScoreHistoryEntry.ID == nil {
+			break
+		}
+
+		return e.complexity.ScoreHistoryEntry.ID(childComplexity), true
+	case "ScoreHistoryEntry.occurredAt":
+		if e.complexity.ScoreHistoryEntry.OccurredAt == nil {
+			break
+		}
+
+		return e.complexity.ScoreHistoryEntry.OccurredAt(childComplexity), true
+	case "ScoreHistoryEntry.points":
+		if e.complexity.ScoreHistoryEntry.Points == nil {
+			break
+		}
+
+		return e.complexity.ScoreHistoryEntry.Points(childComplexity), true
+	case "ScoreHistoryEntry.reason":
+		if e.complexity.ScoreHistoryEntry.Reason == nil {
+			break
+		}
+
+		return e.complexity.ScoreHistoryEntry.Reason(childComplexity), true
+	case "ScoreHistoryEntry.track":
+		if e.complexity.ScoreHistoryEntry.Track == nil {
+			break
+		}
+
+		return e.complexity.ScoreHistoryEntry.Track(childComplexity), true
+
+	case "ScoreHistoryPage.entries":
+		if e.complexity.ScoreHistoryPage.Entries == nil {
+			break
+		}
+
+		return e.complexity.ScoreHistoryPage.Entries(childComplexity), true
+	case "ScoreHistoryPage.nextCursor":
+		if e.complexity.ScoreHistoryPage.NextCursor == nil {
+			break
+		}
+
+		return e.complexity.ScoreHistoryPage.NextCursor(childComplexity), true
 
 	case "SearchResults.courses":
 		if e.complexity.SearchResults.Courses == nil {
@@ -8347,7 +8506,44 @@ input SetMaterialModerationInput {
   reason: String!
 }
 
+scalar Int64
+
+enum RatingMode { TOTAL LEARNING CONTRIBUTION }
+
+type RatingLeaderboardEntry {
+  userId: ID!
+  displayName: String!
+  points: Int64!
+}
+
+type RatingLeaderboardPage {
+  entries: [RatingLeaderboardEntry!]!
+  nextCursor: String
+}
+
+type MyRating {
+  total: Int64!
+  learning: Int64!
+  contribution: Int64!
+}
+
+type ScoreHistoryEntry {
+  id: ID!
+  track: RatingMode!
+  reason: String!
+  points: Int64!
+  occurredAt: String!
+}
+
+type ScoreHistoryPage {
+  entries: [ScoreHistoryEntry!]!
+  nextCursor: String
+}
+
 type Query {
+  leaderboard(mode: RatingMode! = TOTAL, limit: Int! = 20, cursor: String): RatingLeaderboardPage!
+  myRating: MyRating!
+  scoreHistory(limit: Int! = 20, cursor: String): ScoreHistoryPage!
   materials(filter: MaterialCatalogFilter, limit: Int! = 20, cursor: String): MaterialCatalogPage
   material(id: ID!): Material
   publishedMaterial(id: ID!): Material
@@ -10354,6 +10550,27 @@ func (ec *executionContext) field_Query_itTasks_args(ctx context.Context, rawArg
 	return args, nil
 }
 
+func (ec *executionContext) field_Query_leaderboard_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "mode", ec.unmarshalNRatingMode2githubᚗcomᚋovermindvᚋapiᚑgatewayᚋinternalᚋgraphqlᚋmodelᚐRatingMode)
+	if err != nil {
+		return nil, err
+	}
+	args["mode"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "limit", ec.unmarshalNInt2int)
+	if err != nil {
+		return nil, err
+	}
+	args["limit"] = arg1
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "cursor", ec.unmarshalOString2ᚖstring)
+	if err != nil {
+		return nil, err
+	}
+	args["cursor"] = arg2
+	return args, nil
+}
+
 func (ec *executionContext) field_Query_learnerDiagnostic_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
@@ -10821,6 +11038,22 @@ func (ec *executionContext) field_Query_savedLearningPlan_args(ctx context.Conte
 		return nil, err
 	}
 	args["id"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Query_scoreHistory_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "limit", ec.unmarshalNInt2int)
+	if err != nil {
+		return nil, err
+	}
+	args["limit"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "cursor", ec.unmarshalOString2ᚖstring)
+	if err != nil {
+		return nil, err
+	}
+	args["cursor"] = arg1
 	return args, nil
 }
 
@@ -31161,6 +31394,93 @@ func (ec *executionContext) fieldContext_Mutation_deleteMediaFile(ctx context.Co
 	return fc, nil
 }
 
+func (ec *executionContext) _MyRating_total(ctx context.Context, field graphql.CollectedField, obj *model.MyRating) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_MyRating_total,
+		func(ctx context.Context) (any, error) {
+			return obj.Total, nil
+		},
+		nil,
+		ec.marshalNInt642int64,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_MyRating_total(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "MyRating",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int64 does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _MyRating_learning(ctx context.Context, field graphql.CollectedField, obj *model.MyRating) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_MyRating_learning,
+		func(ctx context.Context) (any, error) {
+			return obj.Learning, nil
+		},
+		nil,
+		ec.marshalNInt642int64,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_MyRating_learning(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "MyRating",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int64 does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _MyRating_contribution(ctx context.Context, field graphql.CollectedField, obj *model.MyRating) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_MyRating_contribution,
+		func(ctx context.Context) (any, error) {
+			return obj.Contribution, nil
+		},
+		nil,
+		ec.marshalNInt642int64,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_MyRating_contribution(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "MyRating",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int64 does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _PracticeGoal_topics(ctx context.Context, field graphql.CollectedField, obj *model.PracticeGoal) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -34562,6 +34882,137 @@ func (ec *executionContext) fieldContext_PublicUserConnection_offset(_ context.C
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("field of type Int does not have child fields")
 		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Query_leaderboard(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Query_leaderboard,
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.resolvers.Query().Leaderboard(ctx, fc.Args["mode"].(model.RatingMode), fc.Args["limit"].(int), fc.Args["cursor"].(*string))
+		},
+		nil,
+		ec.marshalNRatingLeaderboardPage2ᚖgithubᚗcomᚋovermindvᚋapiᚑgatewayᚋinternalᚋgraphqlᚋmodelᚐRatingLeaderboardPage,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Query_leaderboard(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "entries":
+				return ec.fieldContext_RatingLeaderboardPage_entries(ctx, field)
+			case "nextCursor":
+				return ec.fieldContext_RatingLeaderboardPage_nextCursor(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type RatingLeaderboardPage", field.Name)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Query_leaderboard_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Query_myRating(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Query_myRating,
+		func(ctx context.Context) (any, error) {
+			return ec.resolvers.Query().MyRating(ctx)
+		},
+		nil,
+		ec.marshalNMyRating2ᚖgithubᚗcomᚋovermindvᚋapiᚑgatewayᚋinternalᚋgraphqlᚋmodelᚐMyRating,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Query_myRating(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "total":
+				return ec.fieldContext_MyRating_total(ctx, field)
+			case "learning":
+				return ec.fieldContext_MyRating_learning(ctx, field)
+			case "contribution":
+				return ec.fieldContext_MyRating_contribution(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type MyRating", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Query_scoreHistory(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Query_scoreHistory,
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.resolvers.Query().ScoreHistory(ctx, fc.Args["limit"].(int), fc.Args["cursor"].(*string))
+		},
+		nil,
+		ec.marshalNScoreHistoryPage2ᚖgithubᚗcomᚋovermindvᚋapiᚑgatewayᚋinternalᚋgraphqlᚋmodelᚐScoreHistoryPage,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Query_scoreHistory(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "entries":
+				return ec.fieldContext_ScoreHistoryPage_entries(ctx, field)
+			case "nextCursor":
+				return ec.fieldContext_ScoreHistoryPage_nextCursor(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type ScoreHistoryPage", field.Name)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Query_scoreHistory_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
 	}
 	return fc, nil
 }
@@ -38545,6 +38996,159 @@ func (ec *executionContext) fieldContext_Query___schema(_ context.Context, field
 	return fc, nil
 }
 
+func (ec *executionContext) _RatingLeaderboardEntry_userId(ctx context.Context, field graphql.CollectedField, obj *model.RatingLeaderboardEntry) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RatingLeaderboardEntry_userId,
+		func(ctx context.Context) (any, error) {
+			return obj.UserID, nil
+		},
+		nil,
+		ec.marshalNID2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RatingLeaderboardEntry_userId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RatingLeaderboardEntry",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type ID does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RatingLeaderboardEntry_displayName(ctx context.Context, field graphql.CollectedField, obj *model.RatingLeaderboardEntry) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RatingLeaderboardEntry_displayName,
+		func(ctx context.Context) (any, error) {
+			return obj.DisplayName, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RatingLeaderboardEntry_displayName(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RatingLeaderboardEntry",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RatingLeaderboardEntry_points(ctx context.Context, field graphql.CollectedField, obj *model.RatingLeaderboardEntry) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RatingLeaderboardEntry_points,
+		func(ctx context.Context) (any, error) {
+			return obj.Points, nil
+		},
+		nil,
+		ec.marshalNInt642int64,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RatingLeaderboardEntry_points(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RatingLeaderboardEntry",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int64 does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RatingLeaderboardPage_entries(ctx context.Context, field graphql.CollectedField, obj *model.RatingLeaderboardPage) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RatingLeaderboardPage_entries,
+		func(ctx context.Context) (any, error) {
+			return obj.Entries, nil
+		},
+		nil,
+		ec.marshalNRatingLeaderboardEntry2ᚕᚖgithubᚗcomᚋovermindvᚋapiᚑgatewayᚋinternalᚋgraphqlᚋmodelᚐRatingLeaderboardEntryᚄ,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RatingLeaderboardPage_entries(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RatingLeaderboardPage",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "userId":
+				return ec.fieldContext_RatingLeaderboardEntry_userId(ctx, field)
+			case "displayName":
+				return ec.fieldContext_RatingLeaderboardEntry_displayName(ctx, field)
+			case "points":
+				return ec.fieldContext_RatingLeaderboardEntry_points(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type RatingLeaderboardEntry", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RatingLeaderboardPage_nextCursor(ctx context.Context, field graphql.CollectedField, obj *model.RatingLeaderboardPage) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RatingLeaderboardPage_nextCursor,
+		func(ctx context.Context) (any, error) {
+			return obj.NextCursor, nil
+		},
+		nil,
+		ec.marshalOString2ᚖstring,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_RatingLeaderboardPage_nextCursor(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RatingLeaderboardPage",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _SavedLearningMaterial_id(ctx context.Context, field graphql.CollectedField, obj *model.SavedLearningMaterial) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -39206,6 +39810,221 @@ func (ec *executionContext) fieldContext_SavedLearningTask_completionVersionId(_
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("field of type ID does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ScoreHistoryEntry_id(ctx context.Context, field graphql.CollectedField, obj *model.ScoreHistoryEntry) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ScoreHistoryEntry_id,
+		func(ctx context.Context) (any, error) {
+			return obj.ID, nil
+		},
+		nil,
+		ec.marshalNID2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ScoreHistoryEntry_id(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ScoreHistoryEntry",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type ID does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ScoreHistoryEntry_track(ctx context.Context, field graphql.CollectedField, obj *model.ScoreHistoryEntry) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ScoreHistoryEntry_track,
+		func(ctx context.Context) (any, error) {
+			return obj.Track, nil
+		},
+		nil,
+		ec.marshalNRatingMode2githubᚗcomᚋovermindvᚋapiᚑgatewayᚋinternalᚋgraphqlᚋmodelᚐRatingMode,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ScoreHistoryEntry_track(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ScoreHistoryEntry",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type RatingMode does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ScoreHistoryEntry_reason(ctx context.Context, field graphql.CollectedField, obj *model.ScoreHistoryEntry) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ScoreHistoryEntry_reason,
+		func(ctx context.Context) (any, error) {
+			return obj.Reason, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ScoreHistoryEntry_reason(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ScoreHistoryEntry",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ScoreHistoryEntry_points(ctx context.Context, field graphql.CollectedField, obj *model.ScoreHistoryEntry) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ScoreHistoryEntry_points,
+		func(ctx context.Context) (any, error) {
+			return obj.Points, nil
+		},
+		nil,
+		ec.marshalNInt642int64,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ScoreHistoryEntry_points(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ScoreHistoryEntry",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int64 does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ScoreHistoryEntry_occurredAt(ctx context.Context, field graphql.CollectedField, obj *model.ScoreHistoryEntry) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ScoreHistoryEntry_occurredAt,
+		func(ctx context.Context) (any, error) {
+			return obj.OccurredAt, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ScoreHistoryEntry_occurredAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ScoreHistoryEntry",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ScoreHistoryPage_entries(ctx context.Context, field graphql.CollectedField, obj *model.ScoreHistoryPage) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ScoreHistoryPage_entries,
+		func(ctx context.Context) (any, error) {
+			return obj.Entries, nil
+		},
+		nil,
+		ec.marshalNScoreHistoryEntry2ᚕᚖgithubᚗcomᚋovermindvᚋapiᚑgatewayᚋinternalᚋgraphqlᚋmodelᚐScoreHistoryEntryᚄ,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ScoreHistoryPage_entries(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ScoreHistoryPage",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "id":
+				return ec.fieldContext_ScoreHistoryEntry_id(ctx, field)
+			case "track":
+				return ec.fieldContext_ScoreHistoryEntry_track(ctx, field)
+			case "reason":
+				return ec.fieldContext_ScoreHistoryEntry_reason(ctx, field)
+			case "points":
+				return ec.fieldContext_ScoreHistoryEntry_points(ctx, field)
+			case "occurredAt":
+				return ec.fieldContext_ScoreHistoryEntry_occurredAt(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type ScoreHistoryEntry", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ScoreHistoryPage_nextCursor(ctx context.Context, field graphql.CollectedField, obj *model.ScoreHistoryPage) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ScoreHistoryPage_nextCursor,
+		func(ctx context.Context) (any, error) {
+			return obj.NextCursor, nil
+		},
+		nil,
+		ec.marshalOString2ᚖstring,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_ScoreHistoryPage_nextCursor(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ScoreHistoryPage",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
 		},
 	}
 	return fc, nil
@@ -52609,6 +53428,55 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 	return out
 }
 
+var myRatingImplementors = []string{"MyRating"}
+
+func (ec *executionContext) _MyRating(ctx context.Context, sel ast.SelectionSet, obj *model.MyRating) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, myRatingImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("MyRating")
+		case "total":
+			out.Values[i] = ec._MyRating_total(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "learning":
+			out.Values[i] = ec._MyRating_learning(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "contribution":
+			out.Values[i] = ec._MyRating_contribution(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
 var practiceGoalImplementors = []string{"PracticeGoal"}
 
 func (ec *executionContext) _PracticeGoal(ctx context.Context, sel ast.SelectionSet, obj *model.PracticeGoal) graphql.Marshaler {
@@ -53845,6 +54713,72 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 		switch field.Name {
 		case "__typename":
 			out.Values[i] = graphql.MarshalString("Query")
+		case "leaderboard":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Query_leaderboard(ctx, field)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			rrm := func(ctx context.Context) graphql.Marshaler {
+				return ec.OperationContext.RootResolverMiddleware(ctx,
+					func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
+		case "myRating":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Query_myRating(ctx, field)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			rrm := func(ctx context.Context) graphql.Marshaler {
+				return ec.OperationContext.RootResolverMiddleware(ctx,
+					func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
+		case "scoreHistory":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Query_scoreHistory(ctx, field)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			rrm := func(ctx context.Context) graphql.Marshaler {
+				return ec.OperationContext.RootResolverMiddleware(ctx,
+					func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
 		case "materials":
 			field := field
 
@@ -55308,6 +56242,96 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 	return out
 }
 
+var ratingLeaderboardEntryImplementors = []string{"RatingLeaderboardEntry"}
+
+func (ec *executionContext) _RatingLeaderboardEntry(ctx context.Context, sel ast.SelectionSet, obj *model.RatingLeaderboardEntry) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, ratingLeaderboardEntryImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("RatingLeaderboardEntry")
+		case "userId":
+			out.Values[i] = ec._RatingLeaderboardEntry_userId(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "displayName":
+			out.Values[i] = ec._RatingLeaderboardEntry_displayName(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "points":
+			out.Values[i] = ec._RatingLeaderboardEntry_points(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var ratingLeaderboardPageImplementors = []string{"RatingLeaderboardPage"}
+
+func (ec *executionContext) _RatingLeaderboardPage(ctx context.Context, sel ast.SelectionSet, obj *model.RatingLeaderboardPage) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, ratingLeaderboardPageImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("RatingLeaderboardPage")
+		case "entries":
+			out.Values[i] = ec._RatingLeaderboardPage_entries(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "nextCursor":
+			out.Values[i] = ec._RatingLeaderboardPage_nextCursor(ctx, field, obj)
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
 var savedLearningMaterialImplementors = []string{"SavedLearningMaterial"}
 
 func (ec *executionContext) _SavedLearningMaterial(ctx context.Context, sel ast.SelectionSet, obj *model.SavedLearningMaterial) graphql.Marshaler {
@@ -55494,6 +56518,106 @@ func (ec *executionContext) _SavedLearningTask(ctx context.Context, sel ast.Sele
 			}
 		case "completionVersionId":
 			out.Values[i] = ec._SavedLearningTask_completionVersionId(ctx, field, obj)
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var scoreHistoryEntryImplementors = []string{"ScoreHistoryEntry"}
+
+func (ec *executionContext) _ScoreHistoryEntry(ctx context.Context, sel ast.SelectionSet, obj *model.ScoreHistoryEntry) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, scoreHistoryEntryImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("ScoreHistoryEntry")
+		case "id":
+			out.Values[i] = ec._ScoreHistoryEntry_id(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "track":
+			out.Values[i] = ec._ScoreHistoryEntry_track(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "reason":
+			out.Values[i] = ec._ScoreHistoryEntry_reason(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "points":
+			out.Values[i] = ec._ScoreHistoryEntry_points(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "occurredAt":
+			out.Values[i] = ec._ScoreHistoryEntry_occurredAt(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var scoreHistoryPageImplementors = []string{"ScoreHistoryPage"}
+
+func (ec *executionContext) _ScoreHistoryPage(ctx context.Context, sel ast.SelectionSet, obj *model.ScoreHistoryPage) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, scoreHistoryPageImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("ScoreHistoryPage")
+		case "entries":
+			out.Values[i] = ec._ScoreHistoryPage_entries(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "nextCursor":
+			out.Values[i] = ec._ScoreHistoryPage_nextCursor(ctx, field, obj)
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -57942,6 +59066,22 @@ func (ec *executionContext) marshalNInt2ᚕintᚄ(ctx context.Context, sel ast.S
 	return ret
 }
 
+func (ec *executionContext) unmarshalNInt642int64(ctx context.Context, v any) (int64, error) {
+	res, err := graphql.UnmarshalInt64(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNInt642int64(ctx context.Context, sel ast.SelectionSet, v int64) graphql.Marshaler {
+	_ = sel
+	res := graphql.MarshalInt64(v)
+	if res == graphql.Null {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
+		}
+	}
+	return res
+}
+
 func (ec *executionContext) unmarshalNLearnerAvailabilityInput2githubᚗcomᚋovermindvᚋapiᚑgatewayᚋinternalᚋgraphqlᚋmodelᚐLearnerAvailabilityInput(ctx context.Context, v any) (model.LearnerAvailabilityInput, error) {
 	res, err := ec.unmarshalInputLearnerAvailabilityInput(ctx, v)
 	return res, graphql.ErrorOnPath(ctx, err)
@@ -59725,6 +60865,20 @@ func (ec *executionContext) marshalNMediaVisibility2githubᚗcomᚋovermindvᚋa
 	return v
 }
 
+func (ec *executionContext) marshalNMyRating2githubᚗcomᚋovermindvᚋapiᚑgatewayᚋinternalᚋgraphqlᚋmodelᚐMyRating(ctx context.Context, sel ast.SelectionSet, v model.MyRating) graphql.Marshaler {
+	return ec._MyRating(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNMyRating2ᚖgithubᚗcomᚋovermindvᚋapiᚑgatewayᚋinternalᚋgraphqlᚋmodelᚐMyRating(ctx context.Context, sel ast.SelectionSet, v *model.MyRating) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._MyRating(ctx, sel, v)
+}
+
 func (ec *executionContext) unmarshalNOpenMaterialChangeInput2githubᚗcomᚋovermindvᚋapiᚑgatewayᚋinternalᚋgraphqlᚋmodelᚐOpenMaterialChangeInput(ctx context.Context, v any) (model.OpenMaterialChangeInput, error) {
 	res, err := ec.unmarshalInputOpenMaterialChangeInput(ctx, v)
 	return res, graphql.ErrorOnPath(ctx, err)
@@ -60542,6 +61696,84 @@ func (ec *executionContext) marshalNPublicUserConnection2ᚖgithubᚗcomᚋoverm
 	return ec._PublicUserConnection(ctx, sel, v)
 }
 
+func (ec *executionContext) marshalNRatingLeaderboardEntry2ᚕᚖgithubᚗcomᚋovermindvᚋapiᚑgatewayᚋinternalᚋgraphqlᚋmodelᚐRatingLeaderboardEntryᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.RatingLeaderboardEntry) graphql.Marshaler {
+	ret := make(graphql.Array, len(v))
+	var wg sync.WaitGroup
+	isLen1 := len(v) == 1
+	if !isLen1 {
+		wg.Add(len(v))
+	}
+	for i := range v {
+		i := i
+		fc := &graphql.FieldContext{
+			Index:  &i,
+			Result: &v[i],
+		}
+		ctx := graphql.WithFieldContext(ctx, fc)
+		f := func(i int) {
+			defer func() {
+				if r := recover(); r != nil {
+					ec.Error(ctx, ec.Recover(ctx, r))
+					ret = nil
+				}
+			}()
+			if !isLen1 {
+				defer wg.Done()
+			}
+			ret[i] = ec.marshalNRatingLeaderboardEntry2ᚖgithubᚗcomᚋovermindvᚋapiᚑgatewayᚋinternalᚋgraphqlᚋmodelᚐRatingLeaderboardEntry(ctx, sel, v[i])
+		}
+		if isLen1 {
+			f(i)
+		} else {
+			go f(i)
+		}
+
+	}
+	wg.Wait()
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNRatingLeaderboardEntry2ᚖgithubᚗcomᚋovermindvᚋapiᚑgatewayᚋinternalᚋgraphqlᚋmodelᚐRatingLeaderboardEntry(ctx context.Context, sel ast.SelectionSet, v *model.RatingLeaderboardEntry) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._RatingLeaderboardEntry(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNRatingLeaderboardPage2githubᚗcomᚋovermindvᚋapiᚑgatewayᚋinternalᚋgraphqlᚋmodelᚐRatingLeaderboardPage(ctx context.Context, sel ast.SelectionSet, v model.RatingLeaderboardPage) graphql.Marshaler {
+	return ec._RatingLeaderboardPage(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNRatingLeaderboardPage2ᚖgithubᚗcomᚋovermindvᚋapiᚑgatewayᚋinternalᚋgraphqlᚋmodelᚐRatingLeaderboardPage(ctx context.Context, sel ast.SelectionSet, v *model.RatingLeaderboardPage) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._RatingLeaderboardPage(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalNRatingMode2githubᚗcomᚋovermindvᚋapiᚑgatewayᚋinternalᚋgraphqlᚋmodelᚐRatingMode(ctx context.Context, v any) (model.RatingMode, error) {
+	var res model.RatingMode
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNRatingMode2githubᚗcomᚋovermindvᚋapiᚑgatewayᚋinternalᚋgraphqlᚋmodelᚐRatingMode(ctx context.Context, sel ast.SelectionSet, v model.RatingMode) graphql.Marshaler {
+	return v
+}
+
 func (ec *executionContext) unmarshalNRebaseMaterialChangeInput2githubᚗcomᚋovermindvᚋapiᚑgatewayᚋinternalᚋgraphqlᚋmodelᚐRebaseMaterialChangeInput(ctx context.Context, v any) (model.RebaseMaterialChangeInput, error) {
 	res, err := ec.unmarshalInputRebaseMaterialChangeInput(ctx, v)
 	return res, graphql.ErrorOnPath(ctx, err)
@@ -60721,6 +61953,74 @@ func (ec *executionContext) marshalNSavedLearningTask2ᚖgithubᚗcomᚋovermind
 		return graphql.Null
 	}
 	return ec._SavedLearningTask(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNScoreHistoryEntry2ᚕᚖgithubᚗcomᚋovermindvᚋapiᚑgatewayᚋinternalᚋgraphqlᚋmodelᚐScoreHistoryEntryᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.ScoreHistoryEntry) graphql.Marshaler {
+	ret := make(graphql.Array, len(v))
+	var wg sync.WaitGroup
+	isLen1 := len(v) == 1
+	if !isLen1 {
+		wg.Add(len(v))
+	}
+	for i := range v {
+		i := i
+		fc := &graphql.FieldContext{
+			Index:  &i,
+			Result: &v[i],
+		}
+		ctx := graphql.WithFieldContext(ctx, fc)
+		f := func(i int) {
+			defer func() {
+				if r := recover(); r != nil {
+					ec.Error(ctx, ec.Recover(ctx, r))
+					ret = nil
+				}
+			}()
+			if !isLen1 {
+				defer wg.Done()
+			}
+			ret[i] = ec.marshalNScoreHistoryEntry2ᚖgithubᚗcomᚋovermindvᚋapiᚑgatewayᚋinternalᚋgraphqlᚋmodelᚐScoreHistoryEntry(ctx, sel, v[i])
+		}
+		if isLen1 {
+			f(i)
+		} else {
+			go f(i)
+		}
+
+	}
+	wg.Wait()
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNScoreHistoryEntry2ᚖgithubᚗcomᚋovermindvᚋapiᚑgatewayᚋinternalᚋgraphqlᚋmodelᚐScoreHistoryEntry(ctx context.Context, sel ast.SelectionSet, v *model.ScoreHistoryEntry) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._ScoreHistoryEntry(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNScoreHistoryPage2githubᚗcomᚋovermindvᚋapiᚑgatewayᚋinternalᚋgraphqlᚋmodelᚐScoreHistoryPage(ctx context.Context, sel ast.SelectionSet, v model.ScoreHistoryPage) graphql.Marshaler {
+	return ec._ScoreHistoryPage(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNScoreHistoryPage2ᚖgithubᚗcomᚋovermindvᚋapiᚑgatewayᚋinternalᚋgraphqlᚋmodelᚐScoreHistoryPage(ctx context.Context, sel ast.SelectionSet, v *model.ScoreHistoryPage) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._ScoreHistoryPage(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalNSearchResults2githubᚗcomᚋovermindvᚋapiᚑgatewayᚋinternalᚋgraphqlᚋmodelᚐSearchResults(ctx context.Context, sel ast.SelectionSet, v model.SearchResults) graphql.Marshaler {

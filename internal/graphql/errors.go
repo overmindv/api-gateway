@@ -10,6 +10,7 @@ import (
 	contentclient "github.com/overmindv/api-gateway/internal/client/content"
 	"github.com/overmindv/api-gateway/internal/client/entities"
 	mediaclient "github.com/overmindv/api-gateway/internal/client/media"
+	"github.com/overmindv/api-gateway/internal/client/rating"
 	"github.com/overmindv/api-gateway/internal/client/recommendations"
 	"github.com/overmindv/api-gateway/internal/client/taskhunter"
 	"github.com/overmindv/api-gateway/internal/client/tasks"
@@ -99,6 +100,13 @@ func errorCodeAndMessage(err error) (string, string) {
 
 	if gqlErr, ok := err.(*gqlerror.Error); ok && gqlErr.Err == nil {
 		return codeGraphQLError, genericActionMessage
+	}
+
+	if errors.Is(err, rating.ErrInvalidPage) {
+		return codeInvalidArgument, genericActionMessage
+	}
+	if errors.Is(err, rating.ErrUnavailable) {
+		return codeServiceUnavailable, genericActionMessage
 	}
 
 	var recommendationError *recommendations.Error

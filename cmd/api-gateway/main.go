@@ -13,11 +13,13 @@ import (
 	"github.com/overmindv/api-gateway/internal/client/entities"
 	"github.com/overmindv/api-gateway/internal/client/feed"
 	"github.com/overmindv/api-gateway/internal/client/media"
+	"github.com/overmindv/api-gateway/internal/client/rating"
 	"github.com/overmindv/api-gateway/internal/client/recommendations"
 	"github.com/overmindv/api-gateway/internal/client/taskhunter"
 	"github.com/overmindv/api-gateway/internal/client/tasks"
 	"github.com/overmindv/api-gateway/internal/client/users"
 	"github.com/overmindv/api-gateway/internal/config"
+	graphqldelivery "github.com/overmindv/api-gateway/internal/graphql"
 	"github.com/overmindv/api-gateway/internal/middleware"
 	"github.com/overmindv/api-gateway/internal/server"
 )
@@ -48,6 +50,10 @@ func main() {
 	if cfg.Recommendations.URL != "" {
 		recommendationsService = recommendations.New(cfg.Recommendations.URL, cfg.Recommendations.Token, cfg.Recommendations.Timeout, requestLog)
 	}
+	var ratingService rating.Service
+	if cfg.Rating.URL != "" {
+		ratingService = rating.New(cfg.Rating.URL, cfg.Rating.Token, cfg.Rating.Timeout, requestLog)
+	}
 	var contentService contentclient.Service
 	if cfg.Content.Address != "" {
 		client, err := contentclient.New(cfg.Content)
@@ -68,7 +74,7 @@ func main() {
 		authenticator = asymmetric
 	}
 	authenticator.SetSessionVerifier(usersService)
-	httpServer := server.NewWithRecommendations(cfg.HTTP, usersService, entitiesService, tasksService, taskHunterService, mediaService, feedService, recommendationsService, usersService, authenticator, cfg.Session.Secure, log, requestLog, contentService)
+	httpServer := server.NewWithServices(cfg.HTTP, usersService, entitiesService, tasksService, taskHunterService, mediaService, feedService, recommendationsService, usersService, authenticator, cfg.Session.Secure, log, requestLog, graphqldelivery.HandlerOptions{Content: contentService, Rating: ratingService})
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
