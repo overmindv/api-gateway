@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/overmindv/api-gateway/internal/client/httpx"
 	"github.com/overmindv/api-gateway/internal/config"
 	"github.com/overmindv/api-gateway/internal/middleware"
 )
@@ -42,7 +43,7 @@ func New(cfg config.Users, log *slog.Logger) *Client {
 		url:                cfg.GraphQLURL,
 		healthURL:          cfg.HealthURL,
 		timeout:            cfg.Timeout,
-		http:               &http.Client{},
+		http:               httpx.NewHTTPClient("users", 0),
 		log:                log,
 	}
 }
@@ -253,7 +254,7 @@ func (c *Client) Health(ctx context.Context) error {
 	callCtx, cancel := context.WithTimeout(ctx, c.timeout)
 	defer cancel()
 
-	request, err := http.NewRequestWithContext(callCtx, http.MethodGet, c.healthURL, nil)
+	request, err := http.NewRequestWithContext(httpx.WithHealthProbe(callCtx), http.MethodGet, c.healthURL, nil)
 	if err != nil {
 		return err
 	}
