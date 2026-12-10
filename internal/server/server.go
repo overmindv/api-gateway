@@ -47,12 +47,18 @@ func NewWithFeed(cfg config.HTTP, users users.UserService, catalog entities.Cata
 
 // NewWithRecommendations подключает необязательный сервис рекомендаций к gateway.
 func NewWithRecommendations(cfg config.HTTP, users users.UserService, catalog entities.CatalogService, tasks tasks.Service, taskHunter taskhunter.Service, mediaSvc media.Service, feedSvc feed.FeedService, recommendationsSvc recommendations.Service, usersHealth healthChecker, authenticator *middleware.JWTAuthenticator, sessionSecure bool, log *slog.Logger, requestLog *slog.Logger, contentServices ...contentclient.Service) *Server {
-	mux := http.NewServeMux()
-	metrics := &graphqldelivery.Metrics{}
-	options := graphqldelivery.HandlerOptions{Public: cfg.Production}
+	var options graphqldelivery.HandlerOptions
 	if len(contentServices) != 0 {
 		options.Content = contentServices[0]
 	}
+
+	return NewWithServices(cfg, users, catalog, tasks, taskHunter, mediaSvc, feedSvc, recommendationsSvc, usersHealth, authenticator, sessionSecure, log, requestLog, options)
+}
+
+func NewWithServices(cfg config.HTTP, users users.UserService, catalog entities.CatalogService, tasks tasks.Service, taskHunter taskhunter.Service, mediaSvc media.Service, feedSvc feed.FeedService, recommendationsSvc recommendations.Service, usersHealth healthChecker, authenticator *middleware.JWTAuthenticator, sessionSecure bool, log *slog.Logger, requestLog *slog.Logger, options graphqldelivery.HandlerOptions) *Server {
+	mux := http.NewServeMux()
+	metrics := &graphqldelivery.Metrics{}
+	options.Public = cfg.Production
 
 	mux.Handle("POST /graphql", graphqldelivery.HandlerWithRecommendationsAndMetrics(users, catalog, tasks, taskHunter, mediaSvc, feedSvc, recommendationsSvc, requestLog, metrics, options))
 	if !cfg.Production {
